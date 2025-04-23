@@ -1,0 +1,1 @@
+docker run -v "C:\Users\aziza\OneDrive\Desktop\PSE REACT VITE\pse-react\react-trainer-pse\dist:/usr/share/nginx/html" -v "C:\Users\aziza\OneDrive\Desktop\PSE REACT VITE\pse-react\react-trainer-pse\nginx.conf:/etc/nginx/conf.d/default.conf" -p 3030:80 nginx
