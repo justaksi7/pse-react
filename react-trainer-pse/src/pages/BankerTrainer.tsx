@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
 import Timer from "../components/Timer";
 import {
@@ -9,6 +10,8 @@ import {
 } from "../utils/bankerAlgorithm";
 
 export default function BankerAlgorithm() {
+  const { token } = useParams();
+  const navigate = useNavigate();
   const [task, setTask] = useState<BankerTask | null>(null);
   const [safeSequence, setSafeSequence] = useState<string[]>([]);
   const [available, setAvailable] = useState<number[]>([]);
@@ -20,7 +23,7 @@ export default function BankerAlgorithm() {
   const [startTime, setStartTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [showExplanation, setShowExplanation] = useState(false); // State for toggling explanation
+  const [showExplanation, setShowExplanation] = useState(false);  // State for toggling explanation
 
   // Timer logic
   useEffect(() => {
@@ -41,9 +44,6 @@ export default function BankerAlgorithm() {
 
   // Initialize task
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
-
     if (token) {
       try {
         const json = atob(token);
@@ -63,13 +63,14 @@ export default function BankerAlgorithm() {
       generateNewTask();
     }
     setStartTime(Date.now());
-  }, []);
+  }, [token]);
 
   const generateNewTask = useCallback(() => {
     const processCount = 5;
     const resourceCount = 4;
     const newTask = generateBankerTask(processCount, resourceCount);
-   
+    const newToken = btoa(JSON.stringify(newTask));
+    navigate(`/bankers/${newToken}`);
     setTask(newTask);
     setAvailable(newTask.availableRes);
     setSafeSequence([]);
@@ -77,7 +78,7 @@ export default function BankerAlgorithm() {
     setStartTime(Date.now());
     setElapsedTime(0);
     setSelectedRows([]);
-  }, []);
+  }, [navigate]);
 
   const selectProcess = (index: number) => {
     if (!task) return;

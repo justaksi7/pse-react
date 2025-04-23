@@ -10,9 +10,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/bankers" element={<BankerAlgorithm />} />
-        
-        
-      
+        <Route path="/bankers/:token" element={<BankerAlgorithm />} />
         {/* Add other routes here */}
       </Routes>
     </BrowserRouter>
