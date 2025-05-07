@@ -1,0 +1,24 @@
+version: '3.1'
+
+services:
+  pse-db:
+    image: pse-database
+    restart: always
+    environment:
+      POSTGRES_DB: pse_database
+      POSTGRES_USER: pse_db_user
+      POSTGRES_PASSWORD: securePassword123!
+    ports:
+      - 5432:5432
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'pse_db_user', '-d', 'pse_database']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pse-db-data:/var/lib/postgresql/data
+
+volumes:
+  pse-db-data:
+    driver: local
+
