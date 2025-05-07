@@ -10,6 +10,7 @@ import {
 } from "../utils/bankerAlgorithm";
 
 import "../assets/styles/BankerTrainer.css";
+import { MainLayout } from "../layouts/MainLayout";
 
 export default function BankerAlgorithm() {
   const { token } = useParams();
@@ -65,7 +66,7 @@ export default function BankerAlgorithm() {
       generateNewTask();
     }
     setStartTime(Date.now());
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const generateNewTask = useCallback(() => {
@@ -164,93 +165,95 @@ export default function BankerAlgorithm() {
   if (!task) return <div>Loading...</div>;
 
   return (
-    <div className="banker-algorithm">
-      <div className="controls">
-        <div className="time-reset-group">
-          <span className="timer-label">Time: <Timer startTime={startTime} /></span>
-          <button onClick={resetTask} className="reset-button">Reset Task</button>
+    <MainLayout>
+      <div className="banker-algorithm">
+        <div className="controls">
+          <div className="time-reset-group">
+            <span className="timer-label">Time: <Timer startTime={startTime} /></span>
+            <button onClick={resetTask} className="reset-button">Reset Task</button>
+          </div>
+          <div className="task-actions">
+            <button onClick={generateNewTask}>New Task</button>
+          </div>
         </div>
-        <div className="task-actions">
-          <button onClick={generateNewTask}>New Task</button>
+
+        <div className="matrices-container">
+          {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
+          {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
+          <div>
+            <h3>Available Resources</h3>
+            <table>
+              <thead>
+                <tr>{['R1', 'R2', 'R3', 'R4'].map((r, i) => <th key={i}>{r}</th>)}</tr>
+              </thead>
+              <tbody>
+                <tr>{available.map((val, i) => <td key={i}>{val}</td>)}</tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <div className="matrices-container">
-        {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
-        {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
-        <div>
-          <h3>Available Resources</h3>
-          <table>
-            <thead>
-              <tr>{['R1', 'R2', 'R3', 'R4'].map((r, i) => <th key={i}>{r}</th>)}</tr>
-            </thead>
-            <tbody>
-              <tr>{available.map((val, i) => <td key={i}>{val}</td>)}</tr>
-            </tbody>
-          </table>
+        <button onClick={checkForUnsafeState} className="unsafe-button">
+          Unsafe State
+        </button>
+
+        {feedback.message && (
+          <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>
+            {feedback.message}
+          </div>
+        )}
+
+        <div className="sequence-display">
+          <h3>Safe Sequence:</h3>
+          <p>{safeSequence.length > 0 ? safeSequence.join(" → ") : "No selection"}</p>
         </div>
-      </div>
 
-      <button onClick={checkForUnsafeState} className="unsafe-button">
-        Unsafe State
-      </button>
+        <button className="toggle-explanation" onClick={toggleExplanation}>
+          {showExplanation ? "Hide Erklärung" : "Show Erklärung"}
+        </button>
 
-      {feedback.message && (
-        <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>
-          {feedback.message}
-        </div>
-      )}
+        {showExplanation && (
+          <div className="explanation">
+            <h3>Erklärung</h3>
+            <p>
+              This section explains the concepts behind the Banker's Algorithm...
+              {/* Add your explanation here */}
+            </p>
+          </div>
+        )}
 
-      <div className="sequence-display">
-        <h3>Safe Sequence:</h3>
-        <p>{safeSequence.length > 0 ? safeSequence.join(" → ") : "No selection"}</p>
-      </div>
+        <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+          <h2>Task Solved!</h2>
+          <p>{successMessage}</p>
+          <p>Time needed: {timeNeeded}</p>
+          <div className="token-container">
+            <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
+            <pre>{btoa(JSON.stringify(task))}</pre>
+          </div>
+          <div className="modal-actions">
+            <button onClick={() => {
+              setShowSuccessModal(false);
+              resetTask();
+            }}>Restart</button>
+            <button onClick={() => {
+              setShowSuccessModal(false);
+              generateNewTask();
+            }}>New Task</button>
+          </div>
+        </Modal>
 
-      <button className="toggle-explanation" onClick={toggleExplanation}>
-        {showExplanation ? "Hide Erklärung" : "Show Erklärung"}
-      </button>
-
-      {showExplanation && (
-        <div className="explanation">
-          <h3>Erklärung</h3>
-          <p>
-            This section explains the concepts behind the Banker's Algorithm...
-            {/* Add your explanation here */}
-          </p>
-        </div>
-      )}
-
-      <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-        <h2>Task Solved!</h2>
-        <p>{successMessage}</p>
-        <p>Time needed: {timeNeeded}</p>
-        <div className="token-container">
-          <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
-          <pre>{btoa(JSON.stringify(task))}</pre>
-        </div>
-        <div className="modal-actions">
-          <button onClick={() => {
-            setShowSuccessModal(false);
-            resetTask();
-          }}>Restart</button>
-          <button onClick={() => {
-            setShowSuccessModal(false);
-            generateNewTask();
-          }}>New Task</button>
-        </div>
-      </Modal>
-
-      <Modal isOpen={showWarningModal} onClose={() => {
-        setShowWarningModal(false);
-        generateNewTask();
-      }}>
-        <h2>Invalid Token</h2>
-        <p>The provided token is not valid. A new one will be generated.</p>
-        <button onClick={() => {
+        <Modal isOpen={showWarningModal} onClose={() => {
           setShowWarningModal(false);
           generateNewTask();
-        }}>OK</button>
-      </Modal>
-    </div>
+        }}>
+          <h2>Invalid Token</h2>
+          <p>The provided token is not valid. A new one will be generated.</p>
+          <button onClick={() => {
+            setShowWarningModal(false);
+            generateNewTask();
+          }}>OK</button>
+        </Modal>
+      </div>
+    </MainLayout>
   );
 }
