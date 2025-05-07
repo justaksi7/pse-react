@@ -1,10 +1,32 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import {useLocation} from "react-router-dom";
 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
-    const [showExplanation, setShowExplanation] = useState(false);  // State for toggling explanation
+    const [showExplanation, setShowExplanation] = useState(false);
+    const [markdown, setMarkdown] = useState('');
+    const location = useLocation();
+  
     const toggleExplanation = () => {
-        setShowExplanation(prev => !prev);
+      setShowExplanation(prev => !prev);
     };
+  
+    useEffect(() => {
+        if (showExplanation) {
+          const pathSegment = location.pathname.split("/")[1] || "home";
+          console.log("Aktuelle Seite:", pathSegment);
+      
+          fetch(`/${pathSegment}.md`)
+            .then((res) => res.ok ? res.text() : Promise.reject("Datei nicht gefunden"))
+            .then((data) => setMarkdown(data))
+            .catch((err) => {
+              console.error(err);
+              setMarkdown("# Keine Erklärung verfügbar.");
+            });
+        }
+      }, [showExplanation, location]);
+      
+  
 
     return (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -19,16 +41,13 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             </main>
             <footer>
                 <button className="toggle-explanation" onClick={toggleExplanation}>
-                    {showExplanation ? "Erklärung Verbergen" : "Aufgabe Erklären"}
+                    {showExplanation ? 'Erklärung Verbergen' : 'Aufgabe Erklären'}
                 </button>
 
                 {showExplanation && (
                     <div className="explanation">
                         <h3>Erklärung</h3>
-                        <p>
-                            This section explains the concepts behind the Banker's Algorithm...
-                            {/* Add your explanation here */}
-                        </p>
+                        <ReactMarkdown>{markdown}</ReactMarkdown>
                     </div>
                 )}
             </footer>
