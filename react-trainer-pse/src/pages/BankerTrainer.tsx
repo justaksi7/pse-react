@@ -9,6 +9,8 @@ import {
   BankerTask,
 } from "../utils/bankerAlgorithm";
 
+import "../assets/styles/BankerTrainer.css";
+
 export default function BankerAlgorithm() {
   const { token } = useParams();
   const navigate = useNavigate();
@@ -63,6 +65,7 @@ export default function BankerAlgorithm() {
       generateNewTask();
     }
     setStartTime(Date.now());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const generateNewTask = useCallback(() => {
