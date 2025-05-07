@@ -1,12 +1,21 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import HomePage from "./pages/HomePage";
+import BankerAlgorithm from "./pages/BankerTrainer";
+// import other algorithm pages as needed
+import './App.css';
 
 function App() {
   return (
-    <h1>Hallo PSE</h1>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/bankers" element={<BankerAlgorithm />} />
+        <Route path="/bankers/:token" element={<BankerAlgorithm />} />
+        {/* Add other routes here */}
+      </Routes>
+    </BrowserRouter>
+    
+  );
 }
 
-export default App
+export default App;
