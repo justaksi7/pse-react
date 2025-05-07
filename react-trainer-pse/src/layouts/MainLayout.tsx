@@ -1,32 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import {useLocation} from "react-router-dom";
+import { useFetchMarkdown } from "../hooks/useFetchMarkdown";
 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     const [showExplanation, setShowExplanation] = useState(false);
-    const [markdown, setMarkdown] = useState('');
-    const location = useLocation();
-  
+    const markdown=useFetchMarkdown(showExplanation);
     const toggleExplanation = () => {
-      setShowExplanation(prev => !prev);
+        setShowExplanation(prev => !prev);
     };
-  
-    useEffect(() => {
-        if (showExplanation) {
-          const pathSegment = location.pathname.split("/")[1] || "home";
-          console.log("Aktuelle Seite:", pathSegment);
-      
-          fetch(`/${pathSegment}.md`)
-            .then((res) => res.ok ? res.text() : Promise.reject("Datei nicht gefunden"))
-            .then((data) => setMarkdown(data))
-            .catch((err) => {
-              console.error(err);
-              setMarkdown("# Keine Erklärung verfügbar.");
-            });
-        }
-      }, [showExplanation, location]);
-      
-  
+
 
     return (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
