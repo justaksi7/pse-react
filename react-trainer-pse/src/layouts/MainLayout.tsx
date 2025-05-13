@@ -1,6 +1,6 @@
 // src/layouts/MainLayout.tsx
 import React from "react";
-import ReactMarkdown from "react-markdown";
+import MarkdownViewer from "../components/MarkdownViewer";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -21,7 +21,7 @@ export const MainLayout = ({ children, showExplanation, markdown }: MainLayoutPr
         {showExplanation && (
           <div className="explanation mb-4">
             
-            <ReactMarkdown>{markdown}</ReactMarkdown>
+            <MarkdownViewer markdown={markdown} />
           </div>
         )}
         {children}

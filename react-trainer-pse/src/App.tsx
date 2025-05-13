@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import BankerAlgorithm from "./pages/BankerTrainer";
 import MemoryMappingTrainer from "./pages/MemoryMappingTrainer";
+import 'highlight.js/styles/github.css';
 // import other algorithm pages as needed
 import './App.css';
 
