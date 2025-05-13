@@ -1,0 +1,159 @@
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import Modal from "../components/Modal";
+import Header from "../components/Header";
+import { useFetchMarkdown } from "../hooks/useFetchMarkdown";
+import { generateMemoryMappingTask, MemoryMappingTask } from "../utils/memoryMappingAlgorithm";
+import "../assets/styles/MemoryMappingTrainer.css";
+import { MainLayout } from "../layouts/MainLayout";
+
+export default function MemoryMappingTrainer() {
+  const { token } = useParams();
+  const navigate = useNavigate();
+  const [task, setTask] = useState<MemoryMappingTask | null>(null);
+  const [userMappings, setUserMappings] = useState<number[]>([]);
+  const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showWarningModal, setShowWarningModal] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [timeNeeded, setTimeNeeded] = useState("");
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const markdown = useFetchMarkdown(showExplanation);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
+  };
+
+  useEffect(() => {
+    if (token) {
+      try {
+        const json = atob(token);
+        const data: MemoryMappingTask = JSON.parse(json);
+        setTask(data);
+        setUserMappings(Array(data.virtualAddresses.length).fill(0));
+      } catch {
+        setShowWarningModal(true);
+      }
+    } else {
+      generateNewTask();
+    }
+    setStartTime(Date.now());
+  }, [token]);
+
+  const generateNewTask = useCallback(() => {
+    const newTask = generateMemoryMappingTask();
+    const newToken = btoa(JSON.stringify(newTask));
+    navigate(`/mapping/${newToken}`);
+    setTask(newTask);
+    setUserMappings(Array(newTask.virtualAddresses.length).fill(0));
+    setFeedback({ message: "", isCorrect: false });
+    setStartTime(Date.now());
+    setElapsedTime(0);
+  }, [navigate]);
+
+  const resetTask = () => {
+    if (task) {
+      setUserMappings(Array(task.virtualAddresses.length).fill(0));
+      setFeedback({ message: "", isCorrect: false });
+      setStartTime(Date.now());
+      setElapsedTime(0);
+    }
+  };
+
+  const handleInputChange = (index: number, value: number) => {
+    const updated = [...userMappings];
+    updated[index] = value;
+    setUserMappings(updated);
+  };
+
+  const handleSubmit = () => {
+    if (!task) return;
+    // Check for mappings outside valid frame range
+    const invalidIndex = userMappings.findIndex(
+      (m) => m < 0 || m >= task.frameCount
+    );
+    if (invalidIndex !== -1) {
+      setFeedback({
+        message: `Ungültige Zuordnung in Zeile ${invalidIndex + 1}: Rahmen ${userMappings[invalidIndex]} liegt außerhalb des Bereichs 0 bis ${task.frameCount - 1}.`,
+        isCorrect: false,
+      });
+      return;
+    }
+    // Identify incorrect mappings
+    const wrongIndices = userMappings
+      .map((m, i) => (m !== task.correctMappings[i] ? i : -1))
+      .filter((i) => i !== -1);
+    if (wrongIndices.length > 0) {
+      const rows = wrongIndices.map((i) => i + 1).join(', ');
+      setFeedback({
+        message: `Falsche Zuordnung in Zeilen: ${rows}.`,
+        isCorrect: false,
+      });
+      return;
+    }
+    // All correct
+    const totalTime = Math.floor((Date.now() - (startTime || 0)) / 1000);
+    setTimeNeeded(formatTime(totalTime));
+    setSuccessMessage("Alle Zuordnungen sind korrekt!");
+    setShowSuccessModal(true);
+  };
+
+  const toggleExplanation = () => setShowExplanation(prev => !prev);
+
+  if (!task) return <div>Loading...</div>;
+
+  return (
+    <MainLayout showExplanation={showExplanation} toggleExplanation={toggleExplanation} markdown={markdown}>
+      <div className="memory-mapping">
+        <Header onReset={resetTask} onNewTask={generateNewTask} elapsedTime={elapsedTime} showExplanation={showExplanation} toggleExplanation={toggleExplanation} />
+        <div className="task-info">
+          <p>Page Size: {task.pageSize}</p>
+          <p>Frame Count: {task.frameCount}</p>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Virtual Address</th><th>Frame Mapping</th></tr>
+          </thead>
+          <tbody>
+            {task.virtualAddresses.map((addr, i) => (
+              <tr key={i}>
+                <td>{addr}</td>
+                <td>
+                  <input
+                    type="number"
+                    value={userMappings[i]}
+                    onChange={e => handleInputChange(i, parseInt(e.target.value) || 0)}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button onClick={handleSubmit}>Check Mappings</button>
+        {feedback.message && <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>{feedback.message}</div>}
+        <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+          <h2>Task Solved!</h2>
+          <p>{successMessage}</p>
+          <p>Time needed: {timeNeeded}</p>
+          <div className="token-container">
+            <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
+            <pre>{btoa(JSON.stringify(task))}</pre>
+          </div>
+          <div className="modal-actions">
+            <button onClick={() => { setShowSuccessModal(false); resetTask(); }}>Restart</button>
+            <button onClick={() => { setShowSuccessModal(false); generateNewTask(); }}>New Task</button>
+          </div>
+        </Modal>
+        <Modal isOpen={showWarningModal} onClose={() => { setShowWarningModal(false); generateNewTask(); }}>
+          <h2>Invalid Token</h2>
+          <p>The provided token is not valid. A new one will be generated.</p>
+          <button onClick={() => { setShowWarningModal(false); generateNewTask(); }}>OK</button>
+        </Modal>
+      </div>
+    </MainLayout>
+  );
+}

@@ -5,6 +5,11 @@ export const algorithms = [
       description: "Avoid deadlocks using safe resource allocation.",
       link: "/bankers",
     },
+    {
+      id: "mapping",
+      title: "Memory Mapping",
+      description: "Übe die Adresszuordnung basierend auf Seitengröße und Rahmenanzahl.",
+      link: "/mapping",
+    },
     // Add more here
   ];
-  
