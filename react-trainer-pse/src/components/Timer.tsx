@@ -1,30 +1,45 @@
-// src/components/Timer.tsx
 import { useEffect, useState } from "react";
 
 interface TimerProps {
-  startTime: number | null;
+  onTick?: (seconds: number) => void;
+  onComplete?: () => void;
+  duration?: number;
+  startValue?: number;
 }
 
-export default function Timer({ startTime }: TimerProps) {
-  const [elapsed, setElapsed] = useState(0);
+export default function Timer({
+  onTick,
+  onComplete,
+  duration,
+  startValue = 0,
+}: TimerProps) {
+  const [seconds, setSeconds] = useState<number>(startValue);
 
   useEffect(() => {
-    let interval: number;
+    setSeconds(startValue); // Reset seconds whenever startValue changes
 
-    if (startTime) {
-      interval = setInterval(() => {
-        setElapsed(Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
-    }
+    const interval = setInterval(() => {
+      setSeconds(prev => {
+        const next = prev + 1;
+
+        if (duration && next >= duration) {
+          clearInterval(interval);
+          onComplete?.();
+        }
+
+        onTick?.(next);
+        return next;
+      });
+    }, 1000);
 
     return () => clearInterval(interval);
-  }, [startTime]);
+  }, [startValue, duration, onComplete, onTick]); // Add startValue in dependencies to reset timer
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  const formatTime = (s: number) => {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
 
-  return <span>{formatTime(elapsed)}</span>;
+  return <span className="timer-display">{formatTime(seconds)}</span>;
 }

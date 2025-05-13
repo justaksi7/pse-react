@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
-import Timer from "../components/Timer";
+
+import { useFetchMarkdown } from "../hooks/useFetchMarkdown";
+
+import Header from "../components/Header"; // Assuming you have a Header component
 import {
   generateBankerTask,
   calculateNeed,
@@ -24,20 +27,17 @@ export default function BankerAlgorithm() {
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [showExplanation, setShowExplanation] = useState(false);  // State for toggling explanation
+ const [elapsedTime, setElapsedTime] = useState<number>(0);
 
-  // Timer logic
-  useEffect(() => {
-    let interval: number;
-    if (startTime) {
-      interval = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [startTime]);
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+const [showExplanation, setShowExplanation] = useState(false);
+const markdown = useFetchMarkdown(showExplanation);
+
+
+
+
+
+
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -124,15 +124,19 @@ export default function BankerAlgorithm() {
     }
   };
 
-  const resetTask = () => {
-    if (task) {
-      setAvailable(task.availableRes);
-      setSafeSequence([]);
-      setFeedback({ message: "", isCorrect: false });
-      setStartTime(Date.now());
-      setElapsedTime(0);
-    }
-  };
+const resetTask = () => {
+  if (task) {
+    setAvailable(task.availableRes);
+    setSafeSequence([]);
+    setFeedback({ message: "", isCorrect: false });
+    setStartTime(Date.now());
+    setElapsedTime(0);  // Reset the elapsed time to 0
+    setSelectedRows([]);
+  }
+};
+
+
+
 
   const renderMatrix = (matrix: number[][], rowHeaders: string[], colHeaders: string[]) => {
     const headerRow = colHeaders.map(h => <th key={h}>{h}</th>);
@@ -165,17 +169,21 @@ export default function BankerAlgorithm() {
   if (!task) return <div>Loading...</div>;
 
   return (
-    <MainLayout>
-      <div className="banker-algorithm">
-        <div className="controls">
-          <div className="time-reset-group">
-            <span className="timer-label">Time: <Timer startTime={startTime} /></span>
-            <button onClick={resetTask} className="reset-button">Reset Task</button>
-          </div>
-          <div className="task-actions">
-            <button onClick={generateNewTask}>New Task</button>
-          </div>
-        </div>
+      <MainLayout
+    showExplanation={showExplanation}
+    toggleExplanation={toggleExplanation}
+    markdown={markdown}
+  >
+    <div className="banker-algorithm">
+      {/* Header component */}
+      <Header
+        onReset={resetTask}
+        onNewTask={generateNewTask}
+        elapsedTime={elapsedTime}
+        showExplanation={showExplanation}
+        toggleExplanation={toggleExplanation}
+      />
+
 
         <div className="matrices-container">
           {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
@@ -208,19 +216,8 @@ export default function BankerAlgorithm() {
           <p>{safeSequence.length > 0 ? safeSequence.join(" → ") : "No selection"}</p>
         </div>
 
-        <button className="toggle-explanation" onClick={toggleExplanation}>
-          {showExplanation ? "Hide Erklärung" : "Show Erklärung"}
-        </button>
+    
 
-        {showExplanation && (
-          <div className="explanation">
-            <h3>Erklärung</h3>
-            <p>
-              This section explains the concepts behind the Banker's Algorithm...
-              {/* Add your explanation here */}
-            </p>
-          </div>
-        )}
 
         <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
           <h2>Task Solved!</h2>

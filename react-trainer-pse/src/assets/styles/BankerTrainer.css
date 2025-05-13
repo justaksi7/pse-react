@@ -16,16 +16,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  justify-content: flex-start; /* Move buttons closer together */
 }
 
 .timer-label {
   font-weight: bold;
   font-size: 18px;
-}
-
-.reset-button, .task-actions button, .toggle-explanation, .unsafe-button {
   padding: 8px 12px;
-  background-color: #f7941d;
+  background-color: #f7941d;  /* Same color as buttons */
   border: none;
   border-radius: 5px;
   font-weight: bold;
@@ -33,9 +31,42 @@
   color: white;
 }
 
+.reset-button, .new-task-button, .toggle-explanation, .unsafe-button {
+  padding: 8px 12px;
+  background-color: #f7941d;  /* Same color for all buttons */
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  color: white;
+}
+.new-task-button {
+  margin-left: auto; /* Green for new task button */
+}
+
 .task-actions {
   display: flex;
+  justify-content: flex-end;  /* Align task buttons to the right */
   gap: 10px;
+}
+
+.toggle-explanation {
+  margin-top: 20px;
+  background-color: #007bff; /* Background color for the toggle explanation button */
+}
+
+/* Keep the header fixed while explanation comes below it */
+header {
+  position: relative;
+  z-index: 1;
+}
+
+.explanation {
+  background-color: #f9f9f9;
+  padding: 15px;
+  border-radius: 5px;
+  margin-top: 20px; /* Added margin for better spacing */
+  border: 1px solid #ddd;
 }
 
 .matrices-container {
