@@ -4,7 +4,7 @@ import Modal from "../components/Modal";
 
 import { useFetchMarkdown } from "../hooks/useFetchMarkdown";
 
-import Header from "../components/Header"; // Assuming you have a Header component
+
 import {
   generateBankerTask,
   calculateNeed,
@@ -36,7 +36,15 @@ const markdown = useFetchMarkdown(showExplanation);
 
 
 
+useEffect(() => {
+  const interval = setInterval(() => {
+    if (startTime) {
+      setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+    }
+  }, 1000);
 
+  return () => clearInterval(interval);
+}, [startTime]);
 
 
   const formatTime = (seconds: number) => {
@@ -103,10 +111,11 @@ const markdown = useFetchMarkdown(showExplanation);
       setSelectedRows([...selectedRows, index]);
 
       if (newSequence.length === task.allocation.length) {
-        setSuccessMessage("Task solved correctly! All processes selected in the right order.");
-        setTimeNeeded(formatTime(elapsedTime));
-        setShowSuccessModal(true);
-      }
+  setSuccessMessage("Task solved correctly! All processes selected in the right order.");
+  setTimeNeeded(formatTime(elapsedTime));  // This will now show the correct time
+  setShowSuccessModal(true);
+}
+
     } else {
       setFeedback({ message: `Process ${processId} cannot proceed safely`, isCorrect: false });
     }
@@ -129,8 +138,8 @@ const resetTask = () => {
     setAvailable(task.availableRes);
     setSafeSequence([]);
     setFeedback({ message: "", isCorrect: false });
-    setStartTime(Date.now());
-    setElapsedTime(0);  // Reset the elapsed time to 0
+    setStartTime(Date.now()); // Reset start time
+    setElapsedTime(0);        // Reset elapsed time
     setSelectedRows([]);
   }
 };
@@ -168,24 +177,21 @@ const resetTask = () => {
 
   if (!task) return <div>Loading...</div>;
 
-  return (
-      <MainLayout
+ return (
+  <MainLayout
     showExplanation={showExplanation}
     toggleExplanation={toggleExplanation}
     markdown={markdown}
+    headerProps={{
+      onReset: resetTask,
+      onNewTask: generateNewTask,
+      elapsedTime,
+      showExplanation,
+      toggleExplanation,
+    }}
   >
-    <div className="banker-algorithm">
-      {/* Header component */}
-      <Header
-        onReset={resetTask}
-        onNewTask={generateNewTask}
-        elapsedTime={elapsedTime}
-        showExplanation={showExplanation}
-        toggleExplanation={toggleExplanation}
-      />
-
-
-        <div className="matrices-container">
+    
+     <div className="matrices-container">
           {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
           {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
           <div>
@@ -250,7 +256,8 @@ const resetTask = () => {
             generateNewTask();
           }}>OK</button>
         </Modal>
-      </div>
-    </MainLayout>
-  );
+
+  </MainLayout>  // ← Add this closing tag
+);
+
 }
