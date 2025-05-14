@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
-import Header from "../components/Header";
-import { useFetchMarkdown } from "../hooks/useFetchMarkdown";
+import { MainLayout } from "../layouts/MainLayout";
 import { generateMemoryMappingTask, MemoryMappingTask } from "../utils/memoryMappingAlgorithm";
 import "../assets/styles/MemoryMappingTrainer.css";
-import { MainLayout } from "../layouts/MainLayout";
 
 export default function MemoryMappingTrainer() {
   const { token } = useParams();
@@ -19,8 +17,6 @@ export default function MemoryMappingTrainer() {
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState<number>(0);
-  const [showExplanation, setShowExplanation] = useState(false);
-  const markdown = useFetchMarkdown(showExplanation);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -43,6 +39,16 @@ export default function MemoryMappingTrainer() {
     }
     setStartTime(Date.now());
   }, [token]);
+
+  // update elapsed time every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (startTime) {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [startTime]);
 
   const generateNewTask = useCallback(() => {
     const newTask = generateMemoryMappingTask();
@@ -102,14 +108,21 @@ export default function MemoryMappingTrainer() {
     setShowSuccessModal(true);
   };
 
-  const toggleExplanation = () => setShowExplanation(prev => !prev);
-
   if (!task) return <div>Loading...</div>;
 
   return (
-    <MainLayout showExplanation={showExplanation} toggleExplanation={toggleExplanation} markdown={markdown}>
+    <MainLayout
+      headerProps={{
+        onReset: resetTask,
+        onNewTask: generateNewTask,
+        elapsedTime,
+      }}
+    >
+      <div className="page-header mb-4">
+        <h1 className="text-2xl font-bold">Memory Mapping Trainer</h1>
+        <p className="mt-2">Ordne die virtuellen Adressen den physischen Page-Frames korrekt zu.</p>
+      </div>
       <div className="memory-mapping">
-        <Header onReset={resetTask} onNewTask={generateNewTask} elapsedTime={elapsedTime} showExplanation={showExplanation} toggleExplanation={toggleExplanation} />
         <div className="task-info">
           <p>Page Size: {task.pageSize}</p>
           <p>Frame Count: {task.frameCount}</p>
