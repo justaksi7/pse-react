@@ -16,14 +16,26 @@ export default function MemoryMappingTrainer() {
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);  
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
-  };
 
+// update elapsed time every second
+useEffect(() => {
+  const interval = setInterval(() => {
+    if (startTime) {
+      setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+    }
+  }, 1000);
+  return () => clearInterval(interval);
+}, [startTime]);
+
+const formatTime = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
+};
+
+// Initialize task
   useEffect(() => {
     if (token) {
       try {
@@ -40,15 +52,6 @@ export default function MemoryMappingTrainer() {
     setStartTime(Date.now());
   }, [token]);
 
-  // update elapsed time every second
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (startTime) {
-        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
-      }
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [startTime]);
 
   const generateNewTask = useCallback(() => {
     const newTask = generateMemoryMappingTask();
@@ -102,8 +105,7 @@ export default function MemoryMappingTrainer() {
       return;
     }
     // All correct
-    const totalTime = Math.floor((Date.now() - (startTime || 0)) / 1000);
-    setTimeNeeded(formatTime(totalTime));
+    setTimeNeeded(formatTime(elapsedTime));
     setSuccessMessage("Alle Zuordnungen sind korrekt!");
     setShowSuccessModal(true);
   };
