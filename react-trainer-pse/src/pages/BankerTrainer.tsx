@@ -171,23 +171,14 @@ const resetTask = () => {
     );
   };
 
-  const toggleExplanation = () => {
-    setShowExplanation(prev => !prev);
-  };
-
   if (!task) return <div>Loading...</div>;
 
  return (
   <MainLayout
-    showExplanation={showExplanation}
-    toggleExplanation={toggleExplanation}
-    markdown={markdown}
     headerProps={{
       onReset: resetTask,
       onNewTask: generateNewTask,
       elapsedTime,
-      showExplanation,
-      toggleExplanation,
     }}
   >
     
