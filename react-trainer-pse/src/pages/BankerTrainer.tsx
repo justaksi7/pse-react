@@ -30,7 +30,7 @@ export default function BankerAlgorithm() {
  const [elapsedTime, setElapsedTime] = useState<number>(0);
 
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
-const [showExplanation, setShowExplanation] = useState(false);
+const [showExplanation] = useState(false);
 const markdown = useFetchMarkdown(showExplanation);
 
 
@@ -147,33 +147,41 @@ const resetTask = () => {
 
 
 
-  const renderMatrix = (matrix: number[][], rowHeaders: string[], colHeaders: string[]) => {
-    const headerRow = colHeaders.map(h => <th key={h}>{h}</th>);
-    const bodyRows = matrix.map((row, i) => (
-      <tr
-        key={i}
-        style={{ cursor: "pointer" }}
-        className={selectedRows.includes(i) ? "selected" : ""}
-        onClick={() => selectProcess(i)}
-      >
-        <th>{rowHeaders[i]}</th>
-        {row.map((cell, j) => <td key={j}>{cell}</td>)}
-      </tr>
-    ));
+const renderMatrix = (
+  matrix: number[][],
+  rowHeaders: string[],
+  colHeaders: string[]
+) => {
+  const headerRow = colHeaders.map(h => <th key={h}>{h}</th>);
+  const bodyRows = matrix.map((row, i) => (
+    <tr
+      key={i}
+      style={{ cursor: "pointer" }}
+      className={selectedRows.includes(i) ? "selected" : ""}
+      onClick={() => selectProcess(i)}
+    >
+      <td>{rowHeaders[i]}</td> 
+      {row.map((cell, j) => <td key={j}>{cell}</td>)}
+    </tr>
+  ));
 
-    return (
-      <table>
-        <thead>
-          <tr><th></th>{headerRow}</tr>
-        </thead>
-        <tbody>{bodyRows}</tbody>
-      </table>
-    );
-  };
+  return (
+    <table className="matrix-table">
+      <thead>
+        <tr>
+          <th></th>
+          {headerRow}
+        </tr>
+      </thead>
+      <tbody>{bodyRows}</tbody>
+    </table>
+  );
+};
+
 
   if (!task) return <div>Loading...</div>;
 
- return (
+return (
   <MainLayout
     headerProps={{
       onReset: resetTask,
@@ -182,22 +190,42 @@ const resetTask = () => {
     }}
   >
     
-     <div className="matrices-container">
-          {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
-          {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
-          <div>
-            <h3>Available Resources</h3>
-            <table>
-              <thead>
-                <tr>{['R1', 'R2', 'R3', 'R4'].map((r, i) => <th key={i}>{r}</th>)}</tr>
-              </thead>
-              <tbody>
-                <tr>{available.map((val, i) => <td key={i}>{val}</td>)}</tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+  <div className="matrices-container">
+      <div className="matrix-instruction">
+      Select the processes in the correct order or identify an unsafe state:
+      </div>
+      
+      <div className="matrix-wrapper">
+        <h3>Allocation Matrix</h3>
+        {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
+      </div>
 
+      <div className="matrix-wrapper">
+        <h3>Max Matrix</h3>
+        {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
+      </div>
+
+      <div className="matrix-wrapper">
+        <h3>Available Resources</h3>
+        <table className="available-table">
+          <thead>
+            <tr>
+              {['R1', 'R2', 'R3', 'R4'].map((r, i) => (
+                <th key={i} className="header-cell">{r}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {available.map((val, i) => (
+                <td key={i}>{val}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="matrix-footer">
         <button onClick={checkForUnsafeState} className="unsafe-button">
           Unsafe State
         </button>
@@ -212,9 +240,8 @@ const resetTask = () => {
           <h3>Safe Sequence:</h3>
           <p>{safeSequence.length > 0 ? safeSequence.join(" → ") : "No selection"}</p>
         </div>
-
-    
-
+      </div>
+   </div>
 
         <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
           <h2>Task Solved!</h2>
