@@ -54,6 +54,7 @@ const formatTime = (seconds: number) => {
 
 
   const generateNewTask = useCallback(() => {
+    setShowSuccessModal(false);
     const newTask = generateMemoryMappingTask();
     const newToken = btoa(JSON.stringify(newTask));
     navigate(`/mapping/${newToken}`);
@@ -65,6 +66,7 @@ const formatTime = (seconds: number) => {
   }, [navigate]);
 
   const resetTask = () => {
+    setShowSuccessModal(false);
     if (task) {
       setUserMappings(Array(task.virtualAddresses.length).fill(0));
       setFeedback({ message: "", isCorrect: false });
@@ -105,6 +107,7 @@ const formatTime = (seconds: number) => {
       return;
     }
     // All correct
+    setFeedback({ message: "", isCorrect: true });
     setTimeNeeded(formatTime(elapsedTime));
     setSuccessMessage("Alle Zuordnungen sind korrekt!");
     setShowSuccessModal(true);
@@ -149,7 +152,7 @@ const formatTime = (seconds: number) => {
           </tbody>
         </table>
         <button onClick={handleSubmit}>Check Mappings</button>
-        {feedback.message && <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>{feedback.message}</div>}
+        {!showSuccessModal && feedback.message && <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>{feedback.message}</div>}
         <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
           <h2>Task Solved!</h2>
           <p>{successMessage}</p>

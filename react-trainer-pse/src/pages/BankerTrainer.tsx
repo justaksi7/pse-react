@@ -78,6 +78,7 @@ useEffect(() => {
   }, [token]);
 
   const generateNewTask = useCallback(() => {
+    setShowSuccessModal(false);
     const processCount = 5;
     const resourceCount = 4;
     const newTask = generateBankerTask(processCount, resourceCount);
