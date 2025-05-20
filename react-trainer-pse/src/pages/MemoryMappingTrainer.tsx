@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
 import { MainLayout } from "../layouts/MainLayout";
-import { generateMemoryMappingTask, MemoryMappingTask } from "../utils/memoryMappingAlgorithm";
+import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../utils/memoryMappingAlgorithm";
 import "../assets/styles/MemoryMappingTrainer.css";
 
 export default function MemoryMappingTrainer() {
@@ -17,7 +17,8 @@ export default function MemoryMappingTrainer() {
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState<number>(0);  
-
+  const [attempts, setAttempts] = useState(0);
+  const [score, setScore] = useState<number | null>(null);
 
 // update elapsed time every second
 useEffect(() => {
@@ -55,6 +56,8 @@ const formatTime = (seconds: number) => {
 
   const generateNewTask = useCallback(() => {
     setShowSuccessModal(false);
+    setAttempts(0);
+    setScore(null);
     const newTask = generateMemoryMappingTask();
     const newToken = btoa(JSON.stringify(newTask));
     navigate(`/mapping/${newToken}`);
@@ -67,6 +70,8 @@ const formatTime = (seconds: number) => {
 
   const resetTask = () => {
     setShowSuccessModal(false);
+    setAttempts(0);
+    setScore(null);
     if (task) {
       setUserMappings(Array(task.virtualAddresses.length).fill(0));
       setFeedback({ message: "", isCorrect: false });
@@ -88,6 +93,7 @@ const formatTime = (seconds: number) => {
       (m) => m < 0 || m >= task.frameCount
     );
     if (invalidIndex !== -1) {
+      setAttempts(prev => prev + 1);
       setFeedback({
         message: `Ungültige Zuordnung in Zeile ${invalidIndex + 1}: Rahmen ${userMappings[invalidIndex]} liegt außerhalb des Bereichs 0 bis ${task.frameCount - 1}.`,
         isCorrect: false,
@@ -99,6 +105,7 @@ const formatTime = (seconds: number) => {
       .map((m, i) => (m !== task.correctMappings[i] ? i : -1))
       .filter((i) => i !== -1);
     if (wrongIndices.length > 0) {
+      setAttempts(prev => prev + 1);
       const rows = wrongIndices.map((i) => i + 1).join(', ');
       setFeedback({
         message: `Falsche Zuordnung in Zeilen: ${rows}.`,
@@ -110,6 +117,8 @@ const formatTime = (seconds: number) => {
     setFeedback({ message: "", isCorrect: true });
     setTimeNeeded(formatTime(elapsedTime));
     setSuccessMessage("Alle Zuordnungen sind korrekt!");
+    const calculated = calculateScore(elapsedTime, attempts);
+    setScore(calculated);
     setShowSuccessModal(true);
   };
 
@@ -157,6 +166,7 @@ const formatTime = (seconds: number) => {
           <h2>Task Solved!</h2>
           <p>{successMessage}</p>
           <p>Time needed: {timeNeeded}</p>
+          {score !== null && <p>Punkte: {score}</p>}
           <div className="token-container">
             <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
             <pre>{btoa(JSON.stringify(task))}</pre>
