@@ -31,7 +31,8 @@ export default function BankerAlgorithm() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [attempts, setAttempts] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
-
+  const [copied, setCopied] = useState(false);
+  
   useEffect(() => {
     const interval = setInterval(() => {
       if (startTime) {
@@ -248,26 +249,41 @@ export default function BankerAlgorithm() {
         </div>
     </div>
 
-          <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-            <h2>Task Solved!</h2>
-            <p>{successMessage}</p>
-            <p>Time needed: {timeNeeded}</p>
-            {score !== null && <p>Punkte: {score}</p>}
-            <div className="token-container">
-              <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
-              <pre>{btoa(JSON.stringify(task))}</pre>
-            </div>
-            <div className="modal-actions">
-              <button onClick={() => {
-                setShowSuccessModal(false);
-                resetTask();
-              }}>Restart</button>
-              <button onClick={() => {
-                setShowSuccessModal(false);
-                generateNewTask();
-              }}>New Task</button>
-            </div>
-          </Modal>
+    <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+      <h2 className="modal-title">🎉 Task Solved!</h2>
+      <p className="modal-text">{successMessage}</p>
+      <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
+      {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
+
+      <div className="token-container">
+        <button
+          className="copy-button"
+          onClick={() => {
+            navigator.clipboard.writeText(btoa(JSON.stringify(task)));
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }}
+        >
+          {copied ? "✅ Copied!" : "📋 Copy Token"}
+        </button>
+        <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
+      </div>
+
+      <div className="modal-actions">
+        <button className="restart-button" onClick={() => {
+          setShowSuccessModal(false);
+          resetTask();
+        }}>
+          🔁 Restart
+        </button>
+        <button className="new-task-button" onClick={() => {
+          setShowSuccessModal(false);
+          generateNewTask();
+        }}>
+          ➕ New Task
+        </button>
+      </div>
+    </Modal>
 
           <Modal isOpen={showWarningModal} onClose={() => {
             setShowWarningModal(false);

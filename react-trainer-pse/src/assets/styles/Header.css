@@ -1,76 +1,108 @@
 .header-container {
-    padding: 16px;
-    margin: 30px;
-    background-color: rgb(238, 241, 244);
-    border-bottom: 1px solid #ddd;
-    border-radius: 12px;
-    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
-  }
-  
-  .header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-  
-  .logo {
-    font-size: 2rem;
-    font-weight: bold;
-    color: rgb(12, 66, 174);
-    text-decoration: none;
-  }
-  
+  padding: 16px;
+  margin: 30px;
+  background-color: rgb(238, 241, 244);
+  border-bottom: 1px solid #ddd;
+  border-radius: 12px;
+  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.logo {
+  font-size: 2rem;
+  font-weight: bold;
+  color: rgb(12, 66, 174);
+  text-decoration: none;
+}
+
+/* Aktionen: links & rechts nebeneinander auf großen Bildschirmen */
+.header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.left-buttons,
+.right-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toggle-explanation,
+.new-task-button,
+.reset-button {
+  padding: 8px 12px;
+  background-color: rgb(12, 66, 174);
+  color: white;
+  font-weight: bold;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  height: 38px;
+  white-space: nowrap;
+}
+
+.reset-button {
+  background-color: #f7941d;
+}
+
+.timer-label {
+  font-weight: bold;
+  font-size: 18px;
+  padding: 8px 12px;
+  background-color: #f7941d;
+  color: white;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  margin-top: 15px;
+}
+
+.explanation {
+  background-color: #f9f9f9;
+  padding: 15px;
+  border-radius: 5px;
+  margin-top: 20px;
+  border: 1px solid #ddd;
+}
+
+/* ------------------------------------------
+   Responsive: Unter 768px (Tablet/Mobile)
+------------------------------------------- */
+@media (max-width: 768px) {
   .header-actions {
-    display: flex;
-    justify-content: space-between; /* links/rechts */
-    align-items: center;
-    margin-bottom: 10px;
-    gap: 10px;
-  }
-  
-  .left-buttons,
-  .right-buttons {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  
-  .toggle-explanation,
-  .new-task-button,
-  .reset-button {
-    padding: 8px 12px;
-    background-color: rgb(12, 66, 174);
-    color: white;
-    font-weight: bold;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    height: 38px;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .reset-button {
-    background-color: #f7941d;
+  .left-buttons,
+  .right-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
   }
-  
+
+  .toggle-explanation,
+  .new-task-button,
+  .reset-button,
   .timer-label {
-    font-weight: bold;
-    font-size: 18px;
-    padding: 8px 12px;
-    background-color: #f7941d;
-    color: white;
-    border-radius: 5px;
-    display: flex;
-    align-items: center;
-    height: 38px;
-    margin-top: 15px;
+    width: 100%;
+    margin-top: 8px;
   }
-  
-  .explanation {
-    background-color: #f9f9f9;
-    padding: 15px;
-    border-radius: 5px;
-    margin-top: 20px;
-    border: 1px solid #ddd;
+
+  .logo {
+    font-size: 1.5rem;
   }
-  
+}
