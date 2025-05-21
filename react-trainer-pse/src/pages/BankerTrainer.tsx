@@ -13,6 +13,8 @@ import {
 } from "../utils/bankerAlgorithm";
 
 import "../assets/styles/BankerTrainer.css";
+import "../assets/styles/Modal.css";
+
 import { MainLayout } from "../layouts/MainLayout";
 
 export default function BankerAlgorithm() {
