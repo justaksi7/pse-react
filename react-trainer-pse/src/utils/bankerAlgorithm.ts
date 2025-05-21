@@ -1,7 +1,3 @@
-
-
-
-
 export interface BankerTask {
   allocation: number[][];
   max: number[][];
@@ -265,3 +261,12 @@ export const generateBankerTask = (processCount: number, resourceCount: number):
 
  
   };
+
+// Add score calculation utility similar to memory mapping
+export function calculateScore(elapsedTime: number, attempts: number): number {
+  const baseScore = 100;
+  const timePenalty = elapsedTime * 0.5; // 0.5 points per second
+  const attemptPenalty = attempts * 25;   // 25 points per wrong attempt
+  const rawScore = baseScore - timePenalty - attemptPenalty;
+  return Math.max(Math.round(rawScore), 0); // Ensure score is not negative
+}
