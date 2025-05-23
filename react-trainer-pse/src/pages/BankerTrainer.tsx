@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
-
+import { Leaderboard } from "../components/Leaderboard";
 import {
   generateBankerTask,
   calculateNeed,
@@ -24,6 +24,7 @@ export default function BankerAlgorithm() {
   const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
+  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -32,7 +33,9 @@ export default function BankerAlgorithm() {
   const [attempts, setAttempts] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
-  
+  const [reload, setReload] = useState(0);
+  const [name, setName] = useState("");
+
   useEffect(() => {
     const interval = setInterval(() => {
       if (startTime) {
@@ -167,7 +170,7 @@ export default function BankerAlgorithm() {
         className={selectedRows.includes(i) ? "selected" : ""}
         onClick={() => selectProcess(i)}
       >
-        <td>{rowHeaders[i]}</td> 
+        <td>{rowHeaders[i]}</td>
         {row.map((cell, j) => <td key={j}>{cell}</td>)}
       </tr>
     ));
@@ -184,6 +187,21 @@ export default function BankerAlgorithm() {
       </table>
     );
   };
+  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
+    try {
+      const response = await fetch("http://localhost:3001/leaderboard/banker", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(scoreData),
+      });
+      if (!response.ok) throw new Error("Error saving score");
+      setReload(prev => prev + 1);
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   if (!task) return <div>Loading...</div>;
 
@@ -195,12 +213,12 @@ export default function BankerAlgorithm() {
         elapsedTime,
       }}
     >
-      
-    <div className="matrices-container">
+
+      <div className="matrices-container">
         <div className="matrix-instruction">
-        Select the processes in the correct order or identify an unsafe state:
+          Select the processes in the correct order or identify an unsafe state:
         </div>
-        
+
         <div className="matrix-wrapper">
           <h3>Allocation Matrix</h3>
           {renderMatrix(task.allocation, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
@@ -247,56 +265,92 @@ export default function BankerAlgorithm() {
             <p>{safeSequence.length > 0 ? safeSequence.join(" → ") : "No selection"}</p>
           </div>
         </div>
-    </div>
-
-    <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-      <h2 className="modal-title">🎉 Task Solved!</h2>
-      <p className="modal-text">{successMessage}</p>
-      <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
-      {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
-
-      <div className="token-container">
-        <button
-          className="copy-button"
-          onClick={() => {
-            navigator.clipboard.writeText(btoa(JSON.stringify(task)));
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-        >
-          {copied ? "✅ Copied!" : "📋 Copy Token"}
-        </button>
-        <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
       </div>
 
-      <div className="modal-actions">
-        <button className="restart-button" onClick={() => {
-          setShowSuccessModal(false);
-          resetTask();
-        }}>
-          🔁 Restart
-        </button>
-        <button className="new-task-button" onClick={() => {
-          setShowSuccessModal(false);
-          generateNewTask();
-        }}>
-          ➕ New Task
-        </button>
-      </div>
-    </Modal>
+      <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+        <h2 className="modal-title">🎉 Task Solved!</h2>
+        <p className="modal-text">{successMessage}</p>
+        <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
+        {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
 
-          <Modal isOpen={showWarningModal} onClose={() => {
-            setShowWarningModal(false);
+        <div className="token-container">
+          <button
+            className="copy-button"
+            onClick={() => {
+              navigator.clipboard.writeText(btoa(JSON.stringify(task)));
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+          >
+            {copied ? "✅ Copied!" : "📋 Copy Token"}
+          </button>
+          <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
+        </div>
+
+        <div className="modal-actions">
+          <button className="restart-button" onClick={() => {
+            setShowSuccessModal(false);
+            resetTask();
+          }}>
+            🔁 Restart
+          </button>
+          <button className="new-task-button" onClick={() => {
+            setShowSuccessModal(false);
             generateNewTask();
           }}>
-            <h2>Invalid Token</h2>
-            <p>The provided token is not valid. A new one will be generated.</p>
-            <button onClick={() => {
-              setShowWarningModal(false);
-              generateNewTask();
-            }}>OK</button>
-          </Modal>
-
+            ➕ New Task
+          </button>
+          <button className="save-score-button" onClick={() => {
+            setShowSuccessModal(false);
+            setShowSaveScoreModal(true);
+            // Save score logic here
+          }}>
+            💾 Save Score
+          </button>
+        </div>
+      </Modal>
+      <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
+        <h2>Save Score</h2>
+        <p>Enter your name to save your score:</p>
+        <input
+          type="text"
+          placeholder="Your Name"
+          value={name}
+          onChange={e => setName(e.target.value)}
+        />
+        <button onClick={() => {
+          if (name.trim() === "") {
+            alert("Please enter a valid name.");
+            return;
+          }
+          if (score === null) {
+            alert("Score is not available.");
+            return;
+          }
+          const scoreData = {
+            name,
+            points: score,
+          };
+          handleSaveScore(scoreData);
+          setShowSaveScoreModal(false);
+        }}>Save</button>
+        <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
+      </Modal>
+      <Modal isOpen={showWarningModal} onClose={() => {
+        setShowWarningModal(false);
+        generateNewTask();
+      }}>
+        <h2>Invalid Token</h2>
+        <p>The provided token is not valid. A new one will be generated.</p>
+        <button onClick={() => {
+          setShowWarningModal(false);
+          generateNewTask();
+        }}>OK</button>
+      </Modal>
+      <div className="leaderboard">
+        <h2>Leaderboard</h2>
+        <Leaderboard reloadTrigger={reload} />
+      </div>
     </MainLayout>
   );
 }
