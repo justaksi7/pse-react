@@ -6,7 +6,7 @@ export default defineConfig({
     casing: 'snake_case',
     schema: 'src/database/schema',
     dbCredentials: {
-        url: "postgres://pse_db_user:securePassword123!@localhost:5432/pse_database",
+        url: "postgres://balkan:balkan@141.100.232.166:5432/stakkenan",
     },
     migrations:{
         table:'migrations',
