@@ -1,6 +1,7 @@
 import { useFetchLeaderboard } from "../hooks/useFetchLeaderboard";
-export const Leaderboard = () => {
-    const leaderboardData = useFetchLeaderboard();
+
+export const Leaderboard = ({ reloadTrigger }: { reloadTrigger: any }) => {
+    const leaderboardData = useFetchLeaderboard(reloadTrigger);
     return (
         <div className="flex flex-col items-center justify-center h-screen">
             <h1 className="text-4xl font-bold mb-4">Leaderboard</h1>
