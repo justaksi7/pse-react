@@ -3,7 +3,7 @@ import { databaseSchema } from './schema'
 
 
 export const db= drizzle({
-    connection: "postgres://pse_db_user:securePassword123!@localhost:5432/pse_database",
+    connection: "postgres://balkan:balkan@141.100.232.166:5432/stakkenan",
     casing: 'snake_case',
     schema: databaseSchema,
 });
