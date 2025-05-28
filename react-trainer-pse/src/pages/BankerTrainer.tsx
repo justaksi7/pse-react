@@ -349,7 +349,7 @@ export default function BankerAlgorithm() {
       </Modal>
       <div className="leaderboard">
         <h2>Leaderboard</h2>
-        <Leaderboard reloadTrigger={reload} />
+        <Leaderboard reloadTrigger={reload} table="banker" />
       </div>
     </MainLayout>
   );

@@ -4,6 +4,7 @@ import Modal from "../components/Modal";
 import { MainLayout } from "../layouts/MainLayout";
 import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../utils/memoryMappingAlgorithm";
 import "../assets/styles/MemoryMappingTrainer.css";
+import { Leaderboard } from "../components/Leaderboard";
 
 export default function MemoryMappingTrainer() {
   const { token } = useParams();
@@ -13,30 +14,33 @@ export default function MemoryMappingTrainer() {
   const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
+  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [elapsedTime, setElapsedTime] = useState<number>(0);  
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [attempts, setAttempts] = useState(0);
   const [score, setScore] = useState<number | null>(null);
+  const [reload, setReload] = useState(0);
+  const [name, setName] = useState("");
 
-// update elapsed time every second
-useEffect(() => {
-  const interval = setInterval(() => {
-    if (startTime) {
-      setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
-    }
-  }, 1000);
-  return () => clearInterval(interval);
-}, [startTime]);
+  // update elapsed time every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (startTime) {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [startTime]);
 
-const formatTime = (seconds: number) => {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
-};
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
+  };
 
-// Initialize task
+  // Initialize task
   useEffect(() => {
     if (token) {
       try {
@@ -122,6 +126,22 @@ const formatTime = (seconds: number) => {
     setShowSuccessModal(true);
   };
 
+  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
+    try {
+      const response = await fetch("http://localhost:3001/leaderboard/memory", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(scoreData),
+      });
+      if (!response.ok) throw new Error("Error saving score");
+      setReload(prev => prev + 1);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   if (!task) return <div>Loading...</div>;
 
   return (
@@ -174,13 +194,51 @@ const formatTime = (seconds: number) => {
           <div className="modal-actions">
             <button onClick={() => { setShowSuccessModal(false); resetTask(); }}>Restart</button>
             <button onClick={() => { setShowSuccessModal(false); generateNewTask(); }}>New Task</button>
+            <button className="save-score-button" onClick={() => {
+              setShowSuccessModal(false);
+              setShowSaveScoreModal(true);
+              // Save score logic here
+            }}>
+              💾 Save Score
+            </button>
           </div>
+        </Modal>
+        <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
+          <h2>Save Score</h2>
+          <p>Enter your name to save your score:</p>
+          <input
+            type="text"
+            placeholder="Your Name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+          />
+          <button onClick={() => {
+            if (name.trim() === "") {
+              alert("Please enter a valid name.");
+              return;
+            }
+            if (score === null) {
+              alert("Score is not available.");
+              return;
+            }
+            const scoreData = {
+              name,
+              points: score,
+            };
+            handleSaveScore(scoreData);
+            setShowSaveScoreModal(false);
+          }}>Save</button>
+          <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
         </Modal>
         <Modal isOpen={showWarningModal} onClose={() => { setShowWarningModal(false); generateNewTask(); }}>
           <h2>Invalid Token</h2>
           <p>The provided token is not valid. A new one will be generated.</p>
           <button onClick={() => { setShowWarningModal(false); generateNewTask(); }}>OK</button>
         </Modal>
+        <div className="leaderboard">
+          <h2>Leaderboard</h2>
+          <Leaderboard reloadTrigger={reload} table="memory" />
+        </div>
       </div>
     </MainLayout>
   );

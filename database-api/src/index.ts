@@ -16,12 +16,15 @@ app.get("/leaderboard/:table", async (req, res) => {
 
     if(tableName === "banker") {     
     const leaderboardData = await db.select().from(banker);
+    res.json(leaderboardData);
     }
     else if(tableName === "memory") {
       const leaderboardData = await db.select().from(memory);
+      res.json(leaderboardData);
     }
     else if(tableName === "scheduler") {
       const leaderboardData = await db.select().from(scheduler);
+      res.json(leaderboardData);
     }
 
   } catch (error) {
