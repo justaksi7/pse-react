@@ -89,7 +89,7 @@ Below is the initial draft of our project structure, which helped us plan the fo
 
 The following diagram illustrates the flow of the Banker's Algorithm as implemented in this project:
 
-![Banker's Algorithm Flow](image.png)
+![Banker's Algorithm Flow](Algorithm_Flow.png)
 
 
 ## Further Documentation
