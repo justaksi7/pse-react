@@ -74,7 +74,7 @@ react-trainer-pse/
 2. **Connect to the Hochschule network:**
    - Make sure you are either on campus or connected to the Hochschule Darmstadt VPN (e.g., using WireGuard) so your backend can reach the central database server.
 3. **Configure your database connection:**
-   - Ensure your backend (`database-api`) is configured to connect to the central PostgreSQL database.
+   - Ensure your backend (`database-api`) is configured to connect to the central PostgreSQL database. Update the connection string in `src/database/index.ts` if needed.
 4. **Run database migrations:**
    ```sh
    npm run db:migrate
@@ -85,22 +85,22 @@ react-trainer-pse/
    ```
 6. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
 
-## How to Implement a New Algorithm Task (Kurzfassung)
+## How to Implement a New Algorithm Task (Quick Guide)
 
 1. **Backend:**
-   - Lege ein neues Schema in `src/database/schema/` an und importiere es in die relevanten Dateien.
-   - Füge das Schema dem `tableMap` in `src/index.ts` hinzu.
+   - Create a new schema in `src/database/schema/` and import it in the relevant files.
+   - Add the schema to the `tableMap` in `src/index.ts`.
 2. **Frontend:**
-   - Erstelle eine neue Trainer-Komponente in `src/pages/`.
-   - Binde die Leaderboard-Komponente ein:
+   - Create a new trainer component in `src/pages/`.
+   - Integrate the Leaderboard component:
      ```tsx
-     <Leaderboard table="neueschema" reloadTrigger={reload} />
+     <Leaderboard table="newSchema" reloadTrigger={reload} />
      ```
-   - Passe das Scoring und die Speicherung an.
-3. **Erklärung:**
-   - Schreibe eine Markdown-Erklärung in `public/`.
+   - Adjust scoring and saving as needed.
+3. **Explanation:**
+   - Write a markdown explanation in `public/`.
 
-**Für eine sehr detaillierte Schritt-für-Schritt-Anleitung siehe [Projektdokumentation.md](./Projektdokumentation.md).**
+**For a very detailed step-by-step guide, see [Projektdokumentation.md](./Projektdokumentation.md).**
 
 ---
 
@@ -114,17 +114,17 @@ The following diagram illustrates the flow of the Banker's Algorithm as implemen
 
 ## Further Documentation
 
-- Siehe [`Projektdokumentation.md`](./Projektdokumentation.md) für alle Designentscheidungen, Technologiebegründungen, Ergebnisprotokolle und Erweiterungsanleitungen.
-- Siehe [`src/utils/bankerAlgorithm.ts`](react-trainer-pse/src/utils/bankerAlgorithm.ts) für Banker's Algorithmus-Logik.
-- Siehe [`src/utils/memoryMappingAlgorithm.ts`](react-trainer-pse/src/utils/memoryMappingAlgorithm.ts) für Memory Mapping.
-- Siehe [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) für das Datenbank-Setup.
-- Siehe [`nginx.conf`](react-trainer-pse/nginx.conf) für die Webserver-Konfiguration.
+- See [`Projektdokumentation.md`](./Projektdokumentation.md) for all design decisions, technology rationale, result logs, and extension guides.
+- See [`src/utils/bankerAlgorithm.ts`](react-trainer-pse/src/utils/bankerAlgorithm.ts) for Banker's Algorithm logic.
+- See [`src/utils/memoryMappingAlgorithm.ts`](react-trainer-pse/src/utils/memoryMappingAlgorithm.ts) for Memory Mapping logic.
+- See [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) for the database setup.
+- See [`nginx.conf`](react-trainer-pse/nginx.conf) for web server configuration.
 
 ---
 
 **Summary:**
-- README.md = Quickstart, Überblick, Einstieg, Verweise
-- Projektdokumentation.md = Ausführliche, formale Dokumentation für Studium und Erweiterung
+- README.md = Quickstart, overview, onboarding, references
+- Projektdokumentation.md = Detailed, formal documentation for study and extension
 
 
 
