@@ -1,0 +1,177 @@
+# Project Documentation: Non-Functional Requirements
+
+## 1. Report on Experiments and Design Decisions
+
+### Experiments
+- **Database Solutions:**
+  - Tested multiple database setups: local PostgreSQL via Docker, remote PostgreSQL, and MySQL. Ultimately, PostgreSQL with Drizzle ORM was chosen for its type safety, easy integration, and migration support.
+- **Frontend Stack:**
+  - Built with React and TypeScript for robust, maintainable code. Styling was done using Tailwind CSS and custom CSS for flexibility and modern UI.
+- **Leaderboard Component:**
+  - Iterated several times to achieve a modern, responsive, and easily extensible leaderboard. Explored both Tailwind and custom CSS for best results.
+- **API Design:**
+  - Started with static endpoints, then refactored to dynamic routing using a table mapping for scalability and security.
+- **UI/UX:**
+  - Initial drafts focused on clear separation of concerns (assets, components, layouts, pages). Refined structure for scalability and maintainability. Used modals for feedback and a consistent layout for all trainers.
+- **Project Structure Evolution:**
+  - The initial project structure was planned and visualized (see below). During implementation, the structure was refined to better support scalability and maintainability. For example, a `utils/` folder was added for algorithm logic, and the separation between components, layouts, and pages was clarified.
+
+![Initial Structure](Drawing__1_.jpeg)
+
+### Design Decisions
+- **Backend:**
+  - REST API with Express.js.
+  - Dynamic leaderboard endpoints using a table mapping to prevent SQL injection and ease future extensions.
+  - Drizzle ORM for type-safe, maintainable database access.
+- **Frontend:**
+  - Modular React components (e.g., Modal, Leaderboard, MainLayout) for reusability.
+  - State management with React Hooks.
+  - Markdown-based explanations for each algorithm, loaded dynamically.
+- **Data Handling:**
+  - Only explicitly allowed tables are accessible via the API, ensuring security.
+  - Scores are always sorted descending and top-3 are visually highlighted.
+
+## 2. Documentation of Used Technologies
+
+- **Frontend:**
+  - React (TypeScript): Interactive UI and state management.
+  - Tailwind CSS & custom CSS: Modern, responsive styling.
+  - Vite: Fast build tool and dev server.
+- **Backend:**
+  - Node.js with Express.js: REST API.
+  - Drizzle ORM: Type-safe database access and migrations.
+  - PostgreSQL: Relational database (local via Docker or remote).
+- **Database:**
+  - PostgreSQL, migrations managed by Drizzle ORM.
+- **Other Tools:**
+  - Docker Compose: For local database setup.
+  - REST API: For frontend-backend communication.
+  - Nginx: For static file serving and SPA routing in production.
+
+## 3. Result Logging and Documentation
+
+- The leaderboard is dynamic and easily extensible for new tasks.
+- Scores are saved and displayed in descending order.
+- The API is protected against invalid table names and SQL injection.
+- The codebase and documentation are structured for easy onboarding and extension by new developers.
+- All features (task generation, validation, leaderboard, modals, explanations) are tested and work as intended.
+
+## 4. Detailed Guide for Implementing New Tasks
+
+### Backend
+1. **Create a new schema** in `src/database/schema/` (e.g., `mytask.schema.ts`).
+2. **Import the schema** in `src/database/index.ts` and `src/index.ts`.
+3. **Add the schema to the `tableMap`** in `src/index.ts`:
+   ```ts
+   const tableMap = { ..., mytask };
+   ```
+4. The API is now automatically available for GET/POST `/leaderboard/mytask`.
+
+### Frontend
+1. **Create a new trainer page** in `src/pages/` (e.g., `MyTaskTrainer.tsx`).
+2. **Add your algorithm logic** (generator, validator) in `src/utils/`.
+3. **Use the `MainLayout` component** to wrap your page for consistent UI and features.
+4. **Integrate the Leaderboard component**:
+   ```tsx
+   <Leaderboard table="mytask" reloadTrigger={reload} />
+   ```
+5. **Add a markdown explanation** for your task in `public/` (e.g., `mytask.md`).
+6. **Update navigation and constants** in `src/utils/constants.ts` and routing in `src/App.tsx`.
+7. **Test**: Ensure task generation, validation, leaderboard, and explanations work as expected.
+
+### Styling
+- Reuse or extend the existing CSS for new leaderboards and trainers.
+- Highlight top-3 scores using the `top-1`, `top-2`, `top-3` classes in your table rows.
+
+### Example: Adding a New Algorithm Trainer
+
+1. **Define the Algorithm Logic**
+   - Create a generator and validator in `src/utils/` (e.g., `myAlgorithm.ts`).
+   - The generator creates random or parameterized tasks for the user to solve.
+   - The validator checks if the user’s solution is correct.
+2. **Create the Algorithm Page**
+   - In `src/pages/`, create a new page component for your algorithm (e.g., `MyAlgorithmTrainer.tsx`).
+   - Plan your page structure: identify main components (tables, forms, feedback, modals), state variables, and use `MainLayout` for consistency.
+   - Implement your page logic: use the generator, validator, handle user input, feedback, and modals.
+   - Example structure:
+     ```tsx
+     export default function MyAlgorithmTrainer() {
+       // 1. Define state variables
+       const [task, setTask] = useState<...>(...);
+       const [userInput, setUserInput] = useState<...>(...);
+       const [feedback, setFeedback] = useState<...>(...);
+       const [showSuccessModal, setShowSuccessModal] = useState(false);
+       const [elapsedTime, setElapsedTime] = useState(0);
+       // ...other states as needed
+
+       // 2. Functions to generate/reset tasks, handle input, check answers, etc.
+
+       // 3. Render UI components (tables, forms, feedback, modals)
+       return (
+         <MainLayout headerProps={{ onReset, onNewTask, elapsedTime }}>
+           {/* Page header and instructions */}
+           {/* Task display (e.g., table, list, etc.) */}
+           {/* User input fields */}
+           {/* Feedback messages */}
+           {/* Modals for success/warning */}
+         </MainLayout>
+       );
+     }
+     ```
+   - Tip: Look at `BankerTrainer.tsx` and `MemoryMappingTrainer.tsx` for concrete examples.
+3. **Add Markdown Explanation**
+   - Write a clear explanation of your algorithm in a markdown file (e.g., `public/myalgorithm.md`).
+   - This file is shown in the UI when the user clicks the "Show explanation" button in the header.
+4. **Update Navigation and Constants**
+   - Add your new algorithm to the `algorithms` array in `src/utils/constants.ts` (for homepage visibility).
+   - Update the routing in `src/App.tsx` to include your new page.
+5. **Test Your Trainer**
+   - Start the dev server and test your new trainer: tasks, timer, reset, explanations, leaderboard, etc.
+
+---
+
+**Why use MainLayout?**
+- `MainLayout` is a reusable component that ensures all trainers have a consistent structure.
+- It provides:
+  - A header with the timer and action buttons.
+  - The "Show explanation" feature, which loads the relevant markdown file from `public/`.
+  - A footer for branding and copyright.
+- By using `MainLayout`, you avoid duplicating code and make it easy to update the UI for all trainers at once.
+
+---
+
+## 5. Prototype Deployment and Setup Guide
+
+### Backend (API & Database)
+1. **Connect to the Hochschule network:**
+   - Make sure you are either on campus or connected to the Hochschule Darmstadt VPN (e.g., using WireGuard) so your backend can reach the central database server.
+
+2. **Run database migrations:**
+   ```sh
+   npm run db:migrate
+   ```
+3. **Start the API:**
+   ```sh
+   npm install
+   npm run dev
+   ```
+
+### Frontend (React App)
+1. **Start the frontend:**
+   ```sh
+   cd react-trainer-pse
+   npm install
+   npm run dev
+   ```
+2. **Access:**
+   - The app is available at `http://localhost:5173`
+   - The API runs at `http://localhost:3001`
+
+### Additional Notes
+- For production, set environment variables for DB credentials and API URLs.
+- New tasks can be added easily by following the steps above.
+- See the included diagrams for project structure and algorithm flow.
+
+---
+
+_Last updated: 2025-06-01_
