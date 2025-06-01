@@ -348,7 +348,7 @@ export default function BankerAlgorithm() {
         }}>OK</button>
       </Modal>
       <div className="leaderboard">
-        <h2>Leaderboard</h2>
+        
         <Leaderboard reloadTrigger={reload} table="banker" />
       </div>
     </MainLayout>
