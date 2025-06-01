@@ -1,60 +1,56 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import cors from "cors";
 import { db } from '../src/database';
 import { banker } from '../src/database/schema/banker.schema';
 import { scheduler } from '../src/database/schema/scheduler.schema';
 import { memory } from '../src/database/schema/memory.schema';
-import { table } from "console";
 const app = express();
 app.use(cors());
+app.use(express.json());
 const PORT = 3001;
 
-app.get("/leaderboard/:table", async (req, res) => {
+// Table mapping for dynamic access
+const tableMap: Record<string, any> = {
+  banker,
+  memory,
+  scheduler,
+  // Add more tables here as needed
+};
+
+
+app.get("/leaderboard/:table", (async (req: Request, res: Response) => {
   try {
     const tableName: string = req.params.table;
     console.log("Received request for table:", tableName);
 
-    if(tableName === "banker") {     
-    const leaderboardData = await db.select().from(banker);
-    res.json(leaderboardData);
-    }
-    else if(tableName === "memory") {
-      const leaderboardData = await db.select().from(memory);
-      res.json(leaderboardData);
-    }
-    else if(tableName === "scheduler") {
-      const leaderboardData = await db.select().from(scheduler);
-      res.json(leaderboardData);
+    const tableSchema = tableMap[tableName];
+    if (!tableSchema) {
+      return res.status(400).json({ error: "Invalid table name" });
     }
 
-  } catch (error) {
+    const leaderboardData = await db.select().from(tableSchema);
+    res.json(leaderboardData);
+  } catch (error: any) {
     console.error("Error fetching leaderboard data:", error);
     res.status(500).json({ error: "Failed to fetch leaderboard data" });
   }
+}) as express.RequestHandler);
 
-});
-
-app.use(express.json()); // Add this middleware at the top, before your routes
-
-app.post("/leaderboard/:table", async (req, res) => {
+app.post("/leaderboard/:table", async (req: Request, res: Response): Promise<void> => {
   try {
     const tableName = req.params.table;
-    const leaderboardData = req.body; // This will now be parsed JSON
+    const leaderboardData = req.body;
     console.log("Received leaderboard data:", leaderboardData);
-    if (tableName=== "banker") {
-      await db.insert(banker).values(leaderboardData);
-      res.status(201).json({ message: "Leaderboard data inserted successfully" });
+
+    const tableSchema = tableMap[tableName];
+    if (!tableSchema) {
+      res.status(400).json({ error: "Invalid table name" });
+      return;
     }
-    else if (tableName === "memory") {
-      await db.insert(memory).values(leaderboardData);
-      res.status(201).json({ message: "Leaderboard data inserted successfully" });
-    }
-    else if (tableName === "scheduler") {
-      await db.insert(scheduler).values(leaderboardData);
-      res.status(201).json({ message: "Leaderboard data inserted successfully" });
-    }
-    
-  } catch (error) {
+
+    await db.insert(tableSchema).values(leaderboardData);
+    res.status(201).json({ message: "Leaderboard data inserted successfully" });
+  } catch (error: any) {
     console.error("Error inserting leaderboard data:", error);
     res.status(500).json({ error: "Failed to insert leaderboard data" });
   }
