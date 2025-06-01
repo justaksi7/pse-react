@@ -74,7 +74,7 @@ react-trainer-pse/
 2. **Connect to the Hochschule network:**
    - Make sure you are either on campus or connected to the Hochschule Darmstadt VPN (e.g., using WireGuard) so your backend can reach the central database server.
 3. **Configure your database connection:**
-   - Ensure your backend (`database-api`) is configured to connect to the central PostgreSQL database. Update the connection string in `src/database/index.ts` if needed.
+   - Ensure your backend (`database-api`) is configured to connect to the central PostgreSQL database.
 4. **Run database migrations:**
    ```sh
    npm run db:migrate
