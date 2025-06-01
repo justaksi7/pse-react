@@ -16,6 +16,7 @@ export const Leaderboard = ({
                 if (!response.ok) throw new Error('Fehler beim Laden des Leaderboards');
                 const data = await response.json();
                 console.log("Fetched leaderboard data:", data);
+                data.sort((a: { points: number }, b: { points: number }) => b.points - a.points);
                 setLeaderboard(data);
             } catch (error) {
                 console.error(error);
