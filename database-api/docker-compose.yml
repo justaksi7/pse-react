@@ -1,24 +1,11 @@
 version: '3.1'
 
 services:
-  pse-db:
-    image: postgres:latest
-    restart: always
+  database-api:
+    build: .
     environment:
-      POSTGRES_DB: pse_database
-      POSTGRES_USER: pse_db_user
-      POSTGRES_PASSWORD: securePassword123!
+      - DATABASE_URL=postgres://balkan:balkan@141.100.232.166:5432/stakkenan
     ports:
-      - 5432:5432
-    healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'pse_db_user', '-d', 'pse_database']
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    volumes:
-      - pse-db-data:/var/lib/postgresql/data
-
-volumes:
-  pse-db-data:
-    driver: local
+      - 3001:3001
+    restart: always
 

@@ -2,6 +2,13 @@
 
 A web-based trainer for practicing operating system algorithms such as Banker's Algorithm and Memory Mapping. Built with React, TypeScript, Vite, Drizzle ORM, PostgreSQL, TailwindCSS, and Nginx.
 
+---
+
+**Note:**  
+For a detailed project report (design decisions, technology rationale, result log, extension guide, setup instructions), see [Projektdokumentation.md](./Projektdokumentation.md).
+
+---
+
 ## Features
 
 - Interactive trainers for Banker's Algorithm and Memory Mapping
@@ -27,63 +34,81 @@ A web-based trainer for practicing operating system algorithms such as Banker's 
 ```
 react-trainer-pse/
   ├── src/
-  │   ├── assets/           # Static assets and styles
-  │   ├── components/       # Reusable React components
-  │   ├── layouts/          # Main layout wrappers
+  │   ├── assets/           # Static assets and styles (images, CSS)
+  │   ├── components/       # Reusable React components (Leaderboard, Modal, etc.)
+  │   ├── config/           # Tailwind, Drizzle, and environment configs
+  │   ├── hooks/            # Custom React hooks (e.g., data fetching)
+  │   ├── layouts/          # Main layout wrappers (MainLayout)
   │   ├── pages/            # Page components (BankerTrainer, MemoryMappingTrainer, etc.)
-  │   ├── utils/            # Algorithm logic and helpers
-  │   ├── database/         # Drizzle ORM schema and db config
-  │   └── config/           # Tailwind, Drizzle, and env configs
-  ├── public/               # Static files and markdown explanations
+  │   ├── utils/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
+  ├── public/               # Static files and markdown explanations (bankers.md, mapping.md)
   ├── drizzle/              # Database migrations
-  ├── docker-compose.yml    # PostgreSQL setup
+  ├── database-api/
+  │   ├── src/
+  │   │   ├── config/       # Drizzle config
+  │   │   ├── database/     # Drizzle ORM schema and db config
+  │   │   │   ├── schema/   # Table schemas (banker, memory, scheduler)
+  │   │   └── index.ts      # Express API entry point
+  │   ├── docker-compose.yml
+  │   └── package.json
+  ├── docker-compose.yml    # PostgreSQL setup (root-level for convenience)
   ├── nginx.conf            # Nginx config for SPA routing
   ├── package.json          # Project dependencies and scripts
-  └── README.md             # Project documentation
+  ├── README.md             # Project documentation (quickstart, overview)
+  └── Projektdokumentation.md # Detailed project and design documentation
 ```
 
-## Project Structure: First Draft
-
-Below is the initial draft of our project structure, which helped us plan the folder organization and responsibilities:
-
-![Initial Structure](Drawing__1_.jpeg)
-
-**Lessons learned:**  
-- We started with a clear separation of assets, components, layouts, and pages.
-- During implementation, we refined the structure to better support scalability and maintainability.
-- Some folder names and responsibilities were adjusted (e.g., adding `utils/` for algorithm logic).
+- The structure separates backend (`database-api/`) and frontend (`react-trainer-pse/`) code.
+- All algorithm logic, trainers, and UI components are modular and easy to extend.
+- Markdown files in `public/` provide explanations for each algorithm, loaded dynamically in the UI.
+- Database migrations and schema live in `drizzle/` and `database-api/src/database/schema/`.
+- The root contains both quickstart (README.md) and detailed (Projektdokumentation.md) documentation.
+- **Note:** The project connects to a central PostgreSQL database hosted by Hochschule Darmstadt. You must be on the Hochschule network or connected via VPN (e.g., WireGuard) to access the database. The `docker-compose.yml` file is not required and should not be used unless you are explicitly running a local test database.
 
 ## Getting Started
 
-1. **Install dependencies:**
+1. **Install dependencies for the frontend:**
    ```sh
+   cd react-trainer-pse
    npm install
    ```
-
-2. **Start PostgreSQL with Docker:**
+2. **Connect to the Hochschule network:**
+   - Make sure you are either on campus or connected to the Hochschule Darmstadt VPN (e.g., using WireGuard) so your backend can reach the central database server.
+3. **Start the backend API using Docker Compose:**
    ```sh
-   docker-compose up -d
+   cd database-api
+   docker compose up --build
    ```
-
-3. **Run database migrations:**
+   - This will build and start the backend API in a Docker container.
+   - The API will be available at [http://localhost:3001](http://localhost:3001).
+4. **Start the frontend development server:**
    ```sh
-   npm run db:migrate
-   ```
-
-4. **Start the development server:**
-   ```sh
+   cd react-trainer-pse
    npm run dev
    ```
-
 5. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
 
-## Design Decisions
+> **Note:**  
+> The backend container connects to the central PostgreSQL database. You must be on the Hochschule network or VPN for this to work.
 
-- We iterated on the folder structure after our first draft (see above).
-- **Vite** was chosen for fast development and HMR.
-- **Drizzle ORM** provides type-safe database access and easy migrations.
-- **Nginx** is used for static file serving and SPA fallback routing in production.
-- **Markdown files** in `/public` provide algorithm explanations, loaded dynamically in the UI.
+## How to Implement a New Algorithm Task (Quick Guide)
+
+1. **Backend:**
+   - Create a new schema in `src/database/schema/` and import it in the relevant files.
+   - Add the schema to the `tableMap` in `src/index.ts`.
+2. **Frontend:**
+   - Create a new trainer component in `src/pages/`.
+   - Integrate the Leaderboard component:
+     ```tsx
+     <Leaderboard table="newSchema" reloadTrigger={reload} />
+     ```
+   - Adjust scoring and saving as needed.
+3. **Explanation:**
+   - Write a markdown explanation in `public/`.
+
+**For a very detailed step-by-step guide, see [Projektdokumentation.md](./Projektdokumentation.md).**
+
+---
 
 ## Algorithm Flow
 
@@ -91,117 +116,21 @@ The following diagram illustrates the flow of the Banker's Algorithm as implemen
 
 ![Banker's Algorithm Flow](Algorithm_Flow.png)
 
+---
 
 ## Further Documentation
 
+- See [`Projektdokumentation.md`](./Projektdokumentation.md) for all design decisions, technology rationale, result logs, and extension guides.
 - See [`src/utils/bankerAlgorithm.ts`](react-trainer-pse/src/utils/bankerAlgorithm.ts) for Banker's Algorithm logic.
 - See [`src/utils/memoryMappingAlgorithm.ts`](react-trainer-pse/src/utils/memoryMappingAlgorithm.ts) for Memory Mapping logic.
-- See [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) for database setup.
+- See [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) for the database setup.
 - See [`nginx.conf`](react-trainer-pse/nginx.conf) for web server configuration.
 
-## How to Implement a New Algorithm Task
-
-This section explains, step by step, how to add a new algorithm trainer to the project.  
-It covers where to put your logic, how to structure your page, and how to use reusable components and explanations.
-
-### 1. Define the Algorithm Logic
-
-- **Create a generator and validator:**  
-  In the `src/utils/` folder, add a new file for your algorithm (e.g., `myAlgorithm.ts`).
-  - The **generator** creates random or parameterized tasks for the user to solve.
-  - The **validator** checks if the user’s solution is correct.
-- Keeping logic in `utils` makes it reusable and easy to test.
-
-### 2. Create the Algorithm Page
-
-- In `src/pages/`, create a new page component for your algorithm (e.g., `MyAlgorithmTrainer.tsx`).
-- **Plan your page structure:**
-  - **Identify the main components** you will need (e.g., tables, forms, input fields, feedback messages, modals).
-  - **Decide what state variables** you need to manage (e.g., the current task, user input, feedback, timer, modals).
-  - **Example states:**  
-    - The generated task (from your generator)
-    - User input (e.g., answers, selections)
-    - Feedback (correct/incorrect, messages)
-    - Timer (start time, elapsed time)
-    - Modal visibility (for success, warnings, etc.)
-- **Use the `MainLayout` component** to wrap your page content:
-  - `MainLayout` provides a consistent layout, timer, "New Task" and "Reset Task" buttons, and the header area.
-  - It also manages the display of explanations (see below).
-- **Implement your page logic:**
-  - Use the generator to create new tasks and initialize state.
-  - Use the validator to check user input and provide feedback.
-  - Handle user interactions (e.g., input changes, button clicks).
-  - Show feedback and modals as needed.
-- **Example structure (pseudo-code):**
-  ```tsx
-  export default function MyAlgorithmTrainer() {
-    // 1. Define state variables
-    const [task, setTask] = useState<...>(...);
-    const [userInput, setUserInput] = useState<...>(...);
-    const [feedback, setFeedback] = useState<...>(...);
-    const [showSuccessModal, setShowSuccessModal] = useState(false);
-    const [elapsedTime, setElapsedTime] = useState(0);
-    // ...other states as needed
-
-    // 2. Functions to generate/reset tasks, handle input, check answers, etc.
-
-    // 3. Render UI components (tables, forms, feedback, modals)
-    return (
-      <MainLayout headerProps={{ onReset, onNewTask, elapsedTime }}>
-        {/* Page header and instructions */}
-        {/* Task display (e.g., table, list, etc.) */}
-        {/* User input fields */}
-        {/* Feedback messages */}
-        {/* Modals for success/warning */}
-      </MainLayout>
-    );
-  }
-  ```
-- **Tip:**  
-  Look at [`BankerTrainer.tsx`](src/pages/BankerTrainer.tsx) and [`MemoryMappingTrainer.tsx`](src/pages/MemoryMappingTrainer.tsx) for concrete examples of how to structure your page, manage state, and handle user interactions.
-
-### 3. Add Markdown Explanation
-
-- Write a clear explanation of your algorithm in a markdown file (e.g., `public/myalgorithm.md`).
-- This file should help users understand the algorithm and how to solve the tasks.
-- The explanation is shown in the UI when the user clicks the "Show explanation" button in the header (provided by `MainLayout`).
-
-### 4. Update Navigation and Constants
-
-- Add your new algorithm to the `algorithms` array in [`src/utils/constants.ts`](src/utils/constants.ts).
-  - This makes it appear on the homepage and allows users to select it.
-- Update the routing in `src/App.tsx` to include your new page.
-
-### 5. Test Your Trainer
-
-- Start the development server and test your new trainer.
-- Make sure:
-  - Tasks are generated and validated correctly.
-  - The timer, reset, and new task buttons work.
-  - The markdown explanation displays as expected.
-
 ---
 
-**Why use MainLayout?**
-
-- `MainLayout` is a reusable component that ensures all trainers have a consistent structure.
-- It provides:
-  - A header with the timer and action buttons.
-  - The "Show explanation" feature, which loads the relevant markdown file from `public/`.
-  - A footer for branding and copyright.
-- By using `MainLayout`, you avoid duplicating code and make it easy to update the UI for all trainers at once.
-
----
-
-**Summary:**  
-To add a new algorithm task:
-1. Implement the generator and validator in `src/utils/`.
-2. Create a new page in `src/pages/` using `MainLayout`.
-3. Write a markdown explanation in `public/`.
-4. Update the algorithm list and routing.
-5. Test everything for a smooth user experience.
-
-This approach keeps your code organized, maintainable, and user-friendly.
+**Summary:**
+- README.md = Quickstart, overview, onboarding, references
+- Projektdokumentation.md = Detailed, formal documentation for study and extension
 
 
 
