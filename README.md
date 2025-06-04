@@ -67,23 +67,29 @@ react-trainer-pse/
 
 ## Getting Started
 
-1. **Install dependencies:**
+1. **Install dependencies for the frontend:**
    ```sh
+   cd react-trainer-pse
    npm install
    ```
 2. **Connect to the Hochschule network:**
    - Make sure you are either on campus or connected to the Hochschule Darmstadt VPN (e.g., using WireGuard) so your backend can reach the central database server.
-3. **Configure your database connection:**
-   - Ensure your backend (`database-api`) is configured to connect to the central PostgreSQL database. Update the connection string in `src/database/index.ts` if needed.
-4. **Run database migrations:**
+3. **Start the backend API using Docker Compose:**
    ```sh
-   npm run db:migrate
+   cd database-api
+   docker compose up --build
    ```
-5. **Start the development server:**
+   - This will build and start the backend API in a Docker container.
+   - The API will be available at [http://localhost:3001](http://localhost:3001).
+4. **Start the frontend development server:**
    ```sh
+   cd react-trainer-pse
    npm run dev
    ```
-6. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
+5. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
+
+> **Note:**  
+> The backend container connects to the central PostgreSQL database. You must be on the Hochschule network or VPN for this to work.
 
 ## How to Implement a New Algorithm Task (Quick Guide)
 
