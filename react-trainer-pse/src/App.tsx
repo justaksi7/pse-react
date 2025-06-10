@@ -3,6 +3,7 @@ import HomePage from "./pages/HomePage";
 import BankerAlgorithm from "./pages/BankerTrainer";
 import MemoryMappingTrainer from "./pages/MemoryMappingTrainer";
 import 'highlight.js/styles/github.css';
+import SchedulerTrainer from "./pages/SchedulerTrainer";
 // import other algorithm pages as needed
 import './App.css';
 
@@ -15,6 +16,8 @@ function App() {
         <Route path="/bankers/:token" element={<BankerAlgorithm />} />
         <Route path="/mapping" element={<MemoryMappingTrainer />} />
         <Route path="/mapping/:token" element={<MemoryMappingTrainer />} />
+        <Route path="/scheduler" element={<SchedulerTrainer/>} />
+        <Route path="/scheduler/:token" element={<SchedulerTrainer />} />
         {/* Add other routes here */}
       </Routes>
     </BrowserRouter>

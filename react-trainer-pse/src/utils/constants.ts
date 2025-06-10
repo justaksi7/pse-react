@@ -11,5 +11,11 @@ export const algorithms = [
       description: "Übe die Adresszuordnung basierend auf Seitengröße und Rahmenanzahl.",
       link: "/mapping",
     },
+    { 
+      id: "scheduler",
+      title: "EEDVF Scheduler", 
+      description: "fair solution", 
+      link: "/scheduler",
+     },
     // Add more here
   ];
