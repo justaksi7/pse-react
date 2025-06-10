@@ -5,19 +5,49 @@ import {
   Task,
   updateTaskMetrics,
   isTaskExecutable,
+  calculateScore
 } from "../utils/schedulerAlgorithm";
 import { MainLayout } from "../layouts/MainLayout";
-import "../assets/styles/MemoryMappingTrainer.css";
+import "../assets/styles/SchedulerTrainer.css";
+import Modal from "../components/Modal"; 
+import { Leaderboard } from "../components/Leaderboard"; // <-- Import ergänzt
+import "../assets/styles/Modal.css"
+
+
+ const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const secs = (seconds % 60).toString().padStart(2, '0');
+    return `${mins}:${secs}`;
+  };
 
 export default function SchedulerTrainer() {
   const { token } = useParams();
   const navigate = useNavigate();
 
+  // Bereits vorhandene States
   const [tasks, setTasks] = useState<Task[]>([]);
   const [userOrder, setUserOrder] = useState<string[]>([]);
   const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [timerActive, setTimerActive] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>("");
+
+  // Neue States für die Modals und Variablen aus deinem JSX
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
+  const [showWarningModal, setShowWarningModal] = useState(false);
+
+  const [successMessage, setSuccessMessage] = useState("Gut gemacht!");
+  const [timeNeeded, setTimeNeeded] = useState(formatTime(elapsedTime));
+  const [score, setScore] = useState<number | null>(null);
+  const [attempts, setAttempts] = useState<number>(0);
+  const [copied, setCopied] = useState(false);
+  const [name, setName] = useState("");
+
+  // Beispiel für aktuellen Task (hier der letzte Task in userOrder als Demo)
+  const task = tasks.find(t => t.id === userOrder[userOrder.length - 1]) || tasks[0] || null;
+
+  // Beispiel für reload Trigger
+  const [reload, setReload] = useState(false);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -46,6 +76,10 @@ export default function SchedulerTrainer() {
     resetTrainer();
   }, [token]);
 
+  useEffect(() => {
+    setTimeNeeded(formatTime(elapsedTime));
+  }, [elapsedTime]);
+
   const resetTrainer = () => {
     const newTasks = generateEEVDFTasks();
     setTasks(newTasks);
@@ -59,6 +93,23 @@ export default function SchedulerTrainer() {
     navigate(`/scheduler/${newToken}`, { replace: true });
   };
 
+  // Nutze resetTrainer als resetTask
+  const resetTask = resetTrainer;
+
+  // Beispiel-Implementierung für generateNewTask
+  const generateNewTask = () => {
+    resetTrainer();
+    setScore(null);
+    setSuccessMessage("Gut gemacht!");
+  };
+
+  // Beispiel für score speichern
+  const handleSaveScore = (scoreData: {name: string; points: number}) => {
+    // Hier Logik, z.B. API-Call oder localStorage
+    console.log("Score gespeichert:", scoreData);
+    setReload(prev => !prev); // leaderboard neu laden
+  };
+
   const selectTask = (taskId: string) => {
     if (userOrder.includes(taskId)) return;
 
@@ -66,11 +117,12 @@ export default function SchedulerTrainer() {
     const valid = isTaskExecutable(remainingTasks, taskId);
 
     if (!valid) {
+      setAttempts(prev=>prev+1)
       setErrorMessage("Task nicht ausführbar - wähle einen anderen Task");
       return;
     }
 
-    setErrorMessage(""); // Fehlermeldung zurücksetzen bei korrekter Auswahl
+    setErrorMessage("");
     const updatedOrder = [...userOrder, taskId];
     setUserOrder(updatedOrder);
     const updatedTasks = tasks.map((task) =>
@@ -80,6 +132,11 @@ export default function SchedulerTrainer() {
 
     if (updatedOrder.length === tasks.length) {
       setTimerActive(false);
+      setShowSuccessModal(true);  // Modal anzeigen wenn fertig
+      // Beispiel Score berechnen (Zeit minus Anzahl Tasks * 10)
+      const calculatedScore= calculateScore(elapsedTime,attempts)
+      setScore(calculatedScore);
+
       const payload = { tasks, userOrder: updatedOrder, elapsedTime };
       const newToken = btoa(JSON.stringify(payload));
       navigate(`/scheduler/${newToken}`, { replace: true });
@@ -90,13 +147,11 @@ export default function SchedulerTrainer() {
     const payload = { tasks, userOrder, elapsedTime };
     const token = btoa(JSON.stringify(payload));
     navigator.clipboard.writeText(token);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
-    const secs = (seconds % 60).toString().padStart(2, '0');
-    return `${mins}:${secs}`;
-  };
+ 
 
   return (
     <MainLayout headerProps={{ 
@@ -104,8 +159,10 @@ export default function SchedulerTrainer() {
       onNewTask: resetTrainer,
       elapsedTime: elapsedTime 
     }}>
-      <div className="memory-mapping">
-        <table className="mapping-table">
+      <div className="scheduler-container">
+        <h1 className="scheduler-header">Scheduler Trainer</h1>
+
+        <table className="task-table">
           <thead>
             <tr>
               <th>ID</th>
@@ -121,7 +178,7 @@ export default function SchedulerTrainer() {
               <tr
                 key={task.id}
                 onClick={() => selectTask(task.id)}
-                className={userOrder.includes(task.id) ? "selected-row" : ""}
+                className={userOrder.includes(task.id) ? "selected" : ""}
               >
                 <td>{task.id}</td>
                 <td>{task.lag.toFixed(2)}</td>
@@ -135,31 +192,100 @@ export default function SchedulerTrainer() {
         </table>
 
         {errorMessage && (
-          <p className="error-message">{errorMessage}</p>
+          <div className="scheduler-feedback wrong">{errorMessage}</div>
         )}
 
         {userOrder.length > 0 && userOrder.length < tasks.length && (
-          <div className="feedback">
-            <strong>Aktuelle Auswahl:</strong> {userOrder.join(" → ")}
+          <div className="scheduler-sequence">
+            <h3>Aktuelle Auswahl</h3>
+            {userOrder.join(" → ")}
           </div>
         )}
 
         {userOrder.length === tasks.length && (
-          <div className="feedback correct solved-container">
-            <div className="solved-message">
-              <div className="solved-title">Task Solved!</div>
-              <div className="solved-subtitle">Alle Prozesse in korrekter Reihenfolge ausgewählt</div>
-              <div className="solved-time">Benötigte Zeit: {formatTime(elapsedTime)}</div>
+          <>
+            <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+              <h2 className="modal-title">🎉 Task Solved!</h2>
+              <p className="modal-text">{successMessage}</p>
+              <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
+              {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
+
+              <div className="token-container">
+                <button
+                  className="copy-button"
+                  onClick={copyToken}
+                >
+                  {copied ? "✅ Copied!" : "📋 Copy Token"}
+                </button>
+                <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
+              </div>
+
+              <div className="modal-actions">
+                <button className="restart-button" onClick={() => {
+                  setShowSuccessModal(false);
+                  resetTask();
+                }}>
+                  🔁 Restart
+                </button>
+                <button className="new-task-button" onClick={() => {
+                  setShowSuccessModal(false);
+                  generateNewTask();
+                }}>
+                  ➕ New Task
+                </button>
+                <button className="save-score-button" onClick={() => {
+                  setShowSuccessModal(false);
+                  setShowSaveScoreModal(true);
+                }}>
+                  💾 Save Score
+                </button>
+              </div>
+            </Modal>
+
+            <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
+              <h2>Save Score</h2>
+              <p>Enter your name to save your score:</p>
+              <input
+                type="text"
+                placeholder="Your Name"
+                value={name}
+                onChange={e => setName(e.target.value)}
+              />
+              <button onClick={() => {
+                if (name.trim() === "") {
+                  alert("Please enter a valid name.");
+                  return;
+                }
+                if (score === null) {
+                  alert("Score is not available.");
+                  return;
+                }
+                const scoreData = {
+                  name,
+                  points: score,
+                };
+                handleSaveScore(scoreData);
+                setShowSaveScoreModal(false);
+              }}>Save</button>
+              <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
+            </Modal>
+
+            <Modal isOpen={showWarningModal} onClose={() => {
+              setShowWarningModal(false);
+              generateNewTask();
+            }}>
+              <h2>Invalid Token</h2>
+              <p>The provided token is not valid. A new one will be generated.</p>
+              <button onClick={() => {
+                setShowWarningModal(false);
+                generateNewTask();
+              }}>OK</button>
+            </Modal>
+
+            <div className="leaderboard">
+              <Leaderboard reloadTrigger={reload} table="scheduler" />
             </div>
-            <div className="solved-actions">
-              <button onClick={copyToken} className="copy-button">
-                Token kopieren
-              </button>
-              <button onClick={resetTrainer} className="new-task-button">
-                Neuer Task
-              </button>
-            </div>
-          </div>
+          </>
         )}
       </div>
     </MainLayout>
