@@ -34,6 +34,7 @@ export const Leaderboard = ({
                         <th className="py-2 px-4 border-b">Rank</th>
                         <th className="py-2 px-4 border-b">Name</th>
                         <th className="py-2 px-4 border-b">Score</th>
+                        <th className="py-2 px-4 border-b">Semester</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -42,6 +43,7 @@ export const Leaderboard = ({
                             <td className="py-2 px-4 border-b">{index + 1}</td>
                             <td className="py-2 px-4 border-b">{entry.name}</td>
                             <td className="py-2 px-4 border-b">{entry.points}</td>
+                            <td className="py-2 px-4 border-b">{entry.semester}</td>
                         </tr>
                     ))}
                 </tbody>
