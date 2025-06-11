@@ -4,8 +4,8 @@ import { db } from '../src/database';
 import { banker } from '../src/database/schema/banker.schema';
 import { scheduler } from '../src/database/schema/scheduler.schema';
 import { memory } from '../src/database/schema/memory.schema';
-import { get } from "http";
 import {eq} from "drizzle-orm";
+import { deadlock } from "./database/schema/deadlock.schema";
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -16,6 +16,7 @@ const tableMap: Record<string, any> = {
   banker,
   memory,
   scheduler,
+  deadlock,
   // Add more tables here as needed
 };
 
