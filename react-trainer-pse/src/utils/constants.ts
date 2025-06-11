@@ -17,5 +17,11 @@ export const algorithms = [
       description: "fair solution", 
       link: "/scheduler",
      },
+    {
+      id: "deadlock",
+      title: "Deadlock Detection",
+      description: "Detect cycles in resource allocation graphs using DFS algorithm.",
+      link: "/deadlock",
+    },
     // Add more here
   ];

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import BankerAlgorithm from "./pages/BankerTrainer";
 import MemoryMappingTrainer from "./pages/MemoryMappingTrainer";
+import DeadlockTrainer from "./pages/DeadlockTrainer";
 import 'highlight.js/styles/github.css';
 import SchedulerTrainer from "./pages/SchedulerTrainer";
 // import other algorithm pages as needed
@@ -18,6 +19,8 @@ function App() {
         <Route path="/mapping/:token" element={<MemoryMappingTrainer />} />
         <Route path="/scheduler" element={<SchedulerTrainer/>} />
         <Route path="/scheduler/:token" element={<SchedulerTrainer />} />
+        <Route path="/deadlock" element={<DeadlockTrainer />} />
+        <Route path="/deadlock/:token" element={<DeadlockTrainer />} />
         {/* Add other routes here */}
       </Routes>
     </BrowserRouter>

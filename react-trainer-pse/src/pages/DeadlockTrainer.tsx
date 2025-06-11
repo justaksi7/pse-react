@@ -1,0 +1,620 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import Modal from "../components/Modal";
+import { Leaderboard } from "../components/Leaderboard";
+import {
+  generateDeadlockTask,
+  DeadlockTask,
+  DeadlockState,
+  isValidNextNode,
+  checkForCycle,
+  getPossibleNextNodes,
+  calculateDeadlockScore,
+  backtrackToNode,
+  normalizeCycle,
+  areAllCyclesFound
+} from "../utils/deadlockAlgorithm";
+
+import "../assets/styles/DeadlockTrainer.css";
+import "../assets/styles/Modal.css";
+
+import { MainLayout } from "../layouts/MainLayout";
+
+export default function DeadlockTrainer() {
+  const { token } = useParams();
+  const navigate = useNavigate();
+  
+  const [task, setTask] = useState<DeadlockTask | null>(null);
+  const [state, setState] = useState<DeadlockState>({
+    visitedNodes: [],
+    highlightedPath: [],
+    highlightedEdges: [],
+    currentNode: null,
+    cycles: [],
+    foundCycles: [],
+    isCompleted: false
+  });
+  
+  const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showWarningModal, setShowWarningModal] = useState(false);
+  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [timeNeeded, setTimeNeeded] = useState("");
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [totalClicks, setTotalClicks] = useState<number>(0);
+  const [score, setScore] = useState<number | null>(null);
+  const [reload, setReload] = useState(0);
+  const [name, setName] = useState("");
+  const [showCycleAnimation, setShowCycleAnimation] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+ 
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (startTime) {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [startTime]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  // Initialize task
+  useEffect(() => {
+    if (token) {
+      try {
+        const json = atob(token);
+        const taskData = JSON.parse(json);
+        setTask(taskData);
+        setState(prevState => ({
+          ...prevState,
+          cycles: taskData.cycles
+        }));
+      } catch (error) {
+        console.error("Error loading token:", error);
+        setShowWarningModal(true);
+      }
+    } else {
+      generateNewTask();
+    }
+    setStartTime(Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const generateNewTask = useCallback(() => {
+    setShowSuccessModal(false);
+    setTotalClicks(0);
+    setScore(null);
+    setShowCycleAnimation([]);
+    
+    const newTask = generateDeadlockTask();
+    const newToken = btoa(JSON.stringify(newTask));
+    navigate(`/deadlock/${newToken}`);
+    
+    setTask(newTask);
+    setState({
+      visitedNodes: [],
+      highlightedPath: [],
+      highlightedEdges: [],
+      currentNode: null,
+      cycles: newTask.cycles,
+      foundCycles: [],
+      isCompleted: false
+    });
+    
+    setFeedback({ message: "Click on any node to start the cycle detection algorithm.", isCorrect: true });
+    setStartTime(Date.now());
+    setElapsedTime(0);
+  }, [navigate]);
+
+  // Calculate unique cycles count for display
+  const getUniqueCyclesCount = useCallback((cycles: string[][]) => {
+    if (!cycles || cycles.length === 0) return 0;
+    const normalizedCycles = new Set(
+      cycles.map(cycle => normalizeCycle(cycle.slice(0, -1)))
+    );
+    return normalizedCycles.size;
+  }, []);
+
+  // Calculate normalized unique cycle counts
+  const totalCycles = useMemo(() => getUniqueCyclesCount(task?.cycles ?? []), [task?.cycles, getUniqueCyclesCount]);
+  const foundCyclesCount = useMemo(() => getUniqueCyclesCount(state.foundCycles), [state.foundCycles, getUniqueCyclesCount]);
+
+  // Check for task completion when cycles are found
+  useEffect(() => {
+    if (task && !state.isCompleted && foundCyclesCount > 0) {
+      if (foundCyclesCount === totalCycles) {
+        setState(prevState => ({ ...prevState, isCompleted: true }));
+        const finalScore = calculateDeadlockScore(
+          elapsedTime,
+          totalClicks,
+          foundCyclesCount,
+          totalCycles
+        );
+        setScore(finalScore);
+        setSuccessMessage(`All ${totalCycles} cycle(s) found!`);
+        setTimeNeeded(formatTime(elapsedTime));
+        setShowSuccessModal(true);
+      }
+    }
+  }, [foundCyclesCount, totalCycles, task, state.isCompleted, elapsedTime, totalClicks]);
+
+  const handleNodeClick = (nodeId: string) => {
+    if (!task || state.isCompleted) return; // No action if task not loaded or already completed
+
+    setTotalClicks(prev => prev + 1);
+
+    // Scenario 1: Clicking the current node itself (no change in path)
+    if (state.currentNode === nodeId) {
+      if (state.visitedNodes.length === 1) {
+        // Deselect the only visited node and reset path
+        setState(prev => ({
+          ...prev,
+          visitedNodes: [],
+          highlightedPath: [],
+          highlightedEdges: [],
+          currentNode: null
+        }));
+        setFeedback({ message: `Selection of ${nodeId} cleared. Start a new path.`, isCorrect: true });
+        return;
+      }
+      setFeedback({ message: `You are already at ${nodeId}. Select a connected node to extend the path.`, isCorrect: false });
+      setTimeout(() => setFeedback({ message: "", isCorrect: true }), 2500);
+      return;
+    }
+
+    // Validate move: must follow an existing edge or be a one-step backtrack
+    const hasEdge = state.currentNode !== null && task.edges.some(e => e.from === state.currentNode && e.to === nodeId);
+    const isPredecessor = state.visitedNodes.length >= 2 && state.visitedNodes[state.visitedNodes.length - 2] === nodeId;
+    if (state.currentNode !== null && nodeId !== state.currentNode && !hasEdge && !isPredecessor) {
+      setFeedback({ message: `Invalid move! No edge from ${state.currentNode} to ${nodeId}.`, isCorrect: false });
+      setTimeout(() => setFeedback({ message: "", isCorrect: true }), 2500);
+      return;
+    }
+
+    // Scenario 2: Clicking a node already in the current path (state.visitedNodes)
+    // Assuming state.visitedNodes and state.highlightedPath are kept in sync for the current path.
+    if (state.visitedNodes.includes(nodeId)) {
+      const cycleCheck = checkForCycle(nodeId, state.visitedNodes); // Pass the current path
+
+      if (cycleCheck.hasCycle) {
+        const distinctNodesInCyclePath = cycleCheck.cycle.slice(0, -1); // Nodes like [N1, N2, ..., Nk]
+        const distinctNodesSet = new Set(distinctNodesInCyclePath);
+
+        if (distinctNodesSet.size > 2) { // A cycle must involve more than two distinct nodes
+          const normalizedCurrentCycleKey = normalizeCycle(distinctNodesInCyclePath); // Normalize using distinct nodes
+
+          const isAlreadyFound = state.foundCycles.some(
+            foundCyclePath => normalizeCycle(foundCyclePath.slice(0, -1)) === normalizedCurrentCycleKey
+          );
+
+          if (isAlreadyFound) {
+            setFeedback({ message: "This cycle has already been identified. You can backtrack or start a new path.", isCorrect: false });
+            setTimeout(() => setFeedback({ message: "", isCorrect: true }), 3000);
+            return;
+          } else {
+            // New, valid cycle found!
+            const newFoundCyclesList = [...state.foundCycles, cycleCheck.cycle]; // Store the full cycle path [N1,...,Nk,N1]
+
+            setState(prevState => ({
+              ...prevState,
+              foundCycles: newFoundCyclesList,
+              visitedNodes: [], // Reset path for finding the next cycle
+              highlightedPath: [],
+              highlightedEdges: [],
+              currentNode: null, // Force user to start a new path from any node
+            }));
+
+            setFeedback({ message: `Correct! Cycle found: ${distinctNodesInCyclePath.join(' → ')} → ${nodeId}`, isCorrect: true });
+            setShowCycleAnimation(cycleCheck.cycle); // Animate this cycle
+            setTimeout(() => setShowCycleAnimation([]), 2000); // Clear animation
+
+            if (areAllCyclesFound(newFoundCyclesList, task.cycles)) {
+              setState(prevState => ({ ...prevState, isCompleted: true }));
+              const finalScore = calculateDeadlockScore(elapsedTime, totalClicks, newFoundCyclesList.length, task.cycles.length);
+              setScore(finalScore);
+              setSuccessMessage(`All ${task.cycles.length} cycle(s) found!`);
+              setTimeNeeded(formatTime(elapsedTime));
+              setShowSuccessModal(true);
+            }
+            return; // Cycle processed
+          }
+        }
+      }
+
+      // If not a new valid cycle (no cycle structure, or <=2 distinct nodes, or already found but handled above):
+      // Check for backtracking: only to the immediate predecessor.
+      const predecessorIndex = state.visitedNodes.length - 2;
+      if (predecessorIndex >= 0 && state.visitedNodes[predecessorIndex] === nodeId) {
+        const newState = backtrackToNode(nodeId, state, task.edges);
+        setState(newState);
+        setFeedback({ message: `Backtracked to ${nodeId}.`, isCorrect: true });
+        return;
+      }
+
+      // Clicked a node in the current path that is not a new valid cycle and not the immediate predecessor.
+      setFeedback({
+        message: `Invalid click on ${nodeId}. It's in the current path but doesn't form a new, valid cycle, nor is it the direct predecessor for backtracking.`,
+        isCorrect: false
+      });
+      setTimeout(() => setFeedback({ message: "", isCorrect: true }), 3500);
+      return;
+    }
+
+    // Scenario 3: Clicking a new node (not in the current state.visitedNodes path)
+    const isFirstClickInPath = state.currentNode === null;
+    if (isFirstClickInPath) {
+      // Start a new path
+      setState(prevState => ({
+        ...prevState,
+        visitedNodes: [nodeId],
+        highlightedPath: [nodeId],
+        highlightedEdges: [],
+        currentNode: nodeId,
+      }));
+      setFeedback({ message: `Path started at ${nodeId}. Select the next node in the path.`, isCorrect: true });
+      return;
+    }
+
+    // Not the first click, and nodeId is new to the path. Check if there's an edge from currentNode.
+    if (state.currentNode && isValidNextNode(state.currentNode, nodeId, task.edges)) {
+      const newEdge = task.edges.find(e => e.from === state.currentNode && e.to === nodeId);
+      setState(prevState => ({
+        ...prevState,
+        visitedNodes: [...prevState.visitedNodes, nodeId],
+        highlightedPath: [...prevState.highlightedPath, nodeId],
+        highlightedEdges: newEdge ? [...prevState.highlightedEdges, newEdge] : prevState.highlightedEdges,
+        currentNode: nodeId
+      }));
+
+      const possibleNext = getPossibleNextNodes(nodeId, task.edges);
+      if (possibleNext.length === 0) {
+        setFeedback({ message: `Moved to ${nodeId}. No further outgoing edges from here. You may need to backtrack or this might complete a cycle.`, isCorrect: true });
+      } else {
+        setFeedback({ message: `Moved to ${nodeId}. Continue by selecting a connected node.`, isCorrect: true });
+      }
+      return;
+    } else {
+      // No edge from current node to the clicked new node (or currentNode is unexpectedly null)
+      setFeedback({ message: `Invalid move! No edge from ${state.currentNode || 'start'} to ${nodeId}.`, isCorrect: false });
+      setTimeout(() => setFeedback({ message: "", isCorrect: true }), 2500);
+      return;
+    }
+  };
+
+  const resetTask = () => {
+    if (task) {
+      setState({
+        visitedNodes: [],
+        highlightedPath: [],
+        highlightedEdges: [],
+        currentNode: null,
+        cycles: task.cycles,
+        foundCycles: [],
+        isCompleted: false
+      });
+      setFeedback({ message: "Task reset. Click on any node to start.", isCorrect: true });
+      setTotalClicks(0);
+      setStartTime(Date.now());
+      setElapsedTime(0);
+      setShowCycleAnimation([]);
+    }
+  };
+
+  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
+    try {
+      const response = await fetch("http://localhost:3001/leaderboard/deadlock", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(scoreData),
+      });
+      if (!response.ok) throw new Error("Error saving score");
+      setReload(prev => prev + 1);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const renderGraph = () => {
+    if (!task) return null;
+
+    const nodeRadius = 25;
+    const nodeSize = 50;
+
+    return (
+      <svg className="graph-svg" viewBox="0 0 600 600">
+        {/* Render edges first (behind nodes) */}
+        {task.edges.map((edge, index) => {
+          const fromNode = task.nodes.find(n => n.id === edge.from);
+          const toNode = task.nodes.find(n => n.id === edge.to);
+          if (!fromNode || !toNode) return null;
+          const isHighlighted = state.highlightedEdges.some(e => e.from === edge.from && e.to === edge.to);
+          const isCycle = showCycleAnimation.includes(edge.from) && showCycleAnimation.includes(edge.to);
+          const edgeClass = `graph-edge ${edge.type} ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`;
+          const dx = toNode.position.x - fromNode.position.x;
+          const dy = toNode.position.y - fromNode.position.y;
+          const length = Math.sqrt(dx * dx + dy * dy);
+          const unitX = dx / length;
+          const unitY = dy / length;
+          const startX = fromNode.position.x + unitX * nodeRadius;
+          const startY = fromNode.position.y + unitY * nodeRadius;
+          const endX = toNode.position.x - unitX * nodeRadius;
+          const endY = toNode.position.y - unitY * nodeRadius;
+          // Draw curved edges to avoid crossing nodes
+          const midX = (startX + endX) / 2;
+          const midY = (startY + endY) / 2;
+          const perpX = -unitY;
+          const perpY = unitX;
+          const offsetDist = 20;
+          const offsetDir = index % 2 === 0 ? 1 : -1;
+          const offsetX = perpX * offsetDist * offsetDir;
+          const offsetY = perpY * offsetDist * offsetDir;
+          const pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
+          // Arrow head
+          const arrowSize = 14;
+          const arrowX1 = endX - arrowSize * unitX + arrowSize * unitY * 0.5;
+          const arrowY1 = endY - arrowSize * unitY - arrowSize * unitX * 0.5;
+          const arrowX2 = endX - arrowSize * unitX - arrowSize * unitY * 0.5;
+          const arrowY2 = endY - arrowSize * unitY + arrowSize * unitX * 0.5;
+          return (
+            <g key={`edge-${index}`}> 
+              <path d={pathD} className={edgeClass} fill="none" />
+              <polygon
+                points={`${endX},${endY} ${arrowX1},${arrowY1} ${arrowX2},${arrowY2}`}
+                className={`edge-arrow ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`} 
+              />
+            </g>
+          );
+        })}
+        
+        {/* Render nodes */}
+        {task.nodes.map((node) => {
+          const isVisited = state.visitedNodes.includes(node.id);
+          const isCurrent = state.currentNode === node.id;
+          const isCycle = showCycleAnimation.includes(node.id);
+          
+          const nodeClass = `graph-node ${node.type} ${isVisited ? 'visited' : ''} ${isCurrent ? 'current' : ''} ${isCycle ? 'cycle' : ''}`;
+          
+          return (
+            <g key={node.id} onClick={() => handleNodeClick(node.id)}>
+              {node.type === 'process' ? (
+                <circle
+                  cx={node.position.x}
+                  cy={node.position.y}
+                  r={nodeRadius}
+                  className={nodeClass}
+                />
+              ) : (
+                <rect
+                  x={node.position.x - nodeRadius}
+                  y={node.position.y - nodeRadius}
+                  width={nodeSize}
+                  height={nodeSize}
+                  className={nodeClass}
+                />
+              )}
+              <text
+                x={node.position.x}
+                y={node.position.y}
+                className={`node-label ${isVisited ? 'visited' : ''} ${isCurrent ? 'current' : ''}`}
+              >
+                {node.id}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  };
+  if (!task) {
+    return (
+      <MainLayout headerProps={{
+        onReset: () => {},
+        onNewTask: () => {},
+        elapsedTime: 0
+      }}>
+        <div className="deadlock-container">
+          <div>Loading...</div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return (
+    <MainLayout headerProps={{
+      onReset: resetTask,
+      onNewTask: generateNewTask,
+      elapsedTime: elapsedTime
+    }}>
+      <div className="deadlock-container">
+        <div className="deadlock-header">
+          <h1 className="deadlock-title">Deadlock Detection</h1>
+          <h2 className="deadlock-subtitle">Cycle Finding Exercise</h2>
+         </div>
+
+        <div className="deadlock-main">
+          <div className="graph-container">
+            {renderGraph()}
+          </div>
+
+          <div className="info-panel">
+            <div className="visited-list">
+              <h3>Visited List (L)</h3>
+              <div className="visited-nodes">
+                {state.visitedNodes.map((nodeId, index) => (
+                  <span 
+                    key={`${nodeId}-${index}`}
+                    className={`visited-node ${nodeId === state.currentNode ? 'current' : ''}`}
+                  >
+                    {nodeId}
+                  </span>
+                ))}
+                {state.visitedNodes.length === 0 && (
+                  <span style={{ color: '#666', fontStyle: 'italic' }}>No nodes visited yet</span>
+                )}
+              </div>
+            </div>
+
+            <div className="status-panel">
+              <div className="status-item">
+                <span>Total Clicks:</span>
+                <span>{totalClicks}</span>
+              </div>
+              <div className="status-item">
+                <span>Cycles Found:</span>
+                <span>{state.foundCycles.length} / {task.cycles.length}</span>
+              </div>
+
+              <div className="status-item">
+                <span>Current Node:</span>
+                <span>{state.currentNode || 'None'}</span>
+              </div>
+            </div>
+
+            <div className={`feedback ${feedback.isCorrect ? 'success' : 'error'}`}>
+              <p className="feedback-message">{feedback.message}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="legend">
+          <h3>Legend</h3>
+          <div className="legend-items">
+            <div className="legend-item">
+              <div className="legend-symbol process"></div>
+              <span>Process (P)</span>
+            </div>
+            <div className="legend-item">
+              <div className="legend-symbol resource"></div>
+              <span>Resource (R)</span>
+            </div>
+            <div className="legend-item">
+              <div className="legend-line request"></div>
+              <span>Request Edge (P→R)</span>
+            </div>
+            <div className="legend-item">
+              <div className="legend-line allocation"></div>
+              <span>Allocation Edge (R→P)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Success Modal */}
+        {showSuccessModal && (
+          <Modal
+            isOpen={showSuccessModal}
+            onClose={() => setShowSuccessModal(false)}
+          >
+            <h2 className="modal-title">🎉 Task Solved!</h2>
+            <p className="modal-text">{successMessage}</p>
+            <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
+            {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
+            <div className="token-container">
+              <button
+                className="copy-button"
+                onClick={() => {
+                  navigator.clipboard.writeText(btoa(JSON.stringify(task)));
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+              >
+                {copied ? "✅ Copied!" : "📋 Copy Token"}
+              </button>
+              <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
+            </div>
+            <div className="modal-actions">
+              <button className="restart-button" onClick={() => {
+                setShowSuccessModal(false);
+                resetTask();
+              }}>
+                🔁 Restart
+              </button>
+              <button className="new-task-button" onClick={() => {
+                setShowSuccessModal(false);
+                generateNewTask();
+              }}>
+                ➕ New Task
+              </button>
+              <button className="save-score-button" onClick={() => {
+                setShowSuccessModal(false);
+                setShowSaveScoreModal(true);
+              }}>
+                💾 Save Score
+              </button>
+            </div>
+          </Modal>
+        )}
+
+        {/* Save Score Modal */}
+        {showSaveScoreModal && (
+          <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
+            <h2>Save Score</h2>
+            <p>Enter your name to save your score:</p>
+            <input
+              type="text"
+              placeholder="Your Name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+            />
+            <button onClick={() => {
+              if (name.trim() === "") {
+                alert("Please enter a valid name.");
+                return;
+              }
+              if (score === null) {
+                alert("Score is not available.");
+                return;
+              }
+              const scoreData = { name, points: score };
+              handleSaveScore(scoreData);
+              setShowSaveScoreModal(false);
+            }}>
+              Save
+            </button>
+            <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
+          </Modal>
+        )}
+
+        {/* Warning Modal */}
+        {showWarningModal && (
+          <Modal
+            isOpen={showWarningModal}
+            onClose={() => {
+              setShowWarningModal(false);
+              generateNewTask();
+            }}
+          >
+            <h2 className="modal-title">Invalid Task</h2>
+            <p className="modal-text">The task could not be loaded. Please generate a new task.</p>
+            
+            <div className="modal-actions">
+              <button 
+                className="btn btn-primary" 
+                onClick={() => {
+                  setShowWarningModal(false);
+                  generateNewTask();
+                }}
+              >
+                Generate New Task
+              </button>
+            </div>
+          </Modal>
+        )}
+      </div>
+
+      <div className="leaderboard">
+        <Leaderboard reloadTrigger={reload} table="deadlock" />
+      </div>
+    </MainLayout>
+  );
+}
