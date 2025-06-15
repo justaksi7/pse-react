@@ -9,6 +9,8 @@ export default function PagingTrainer() {
   const [accessSequence, setAccessSequence] = useState<number[]>([]);
   const [reload] = useState(0); 
   const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
+  const [tableData, setTableData] = useState<(number | null)[][]>([]);
+
 
   const generateAccessSequence = (length: number, maxPage: number): number[] => {
     const sequence: number[] = [];
@@ -22,7 +24,13 @@ export default function PagingTrainer() {
     const initialFrames = new Array(frameCount).fill(null);
     setPageFrames(initialFrames);
     setAccessSequence(generateAccessSequence(10, 10));
-  }, [frameCount]); 
+    setTableData(
+      Array.from({ length: frameCount }, () =>
+        Array.from({ length: 10 }, () => null)
+      )
+    );
+  }, [frameCount]);
+  
   
 
   useEffect(() => {
@@ -93,14 +101,31 @@ export default function PagingTrainer() {
               </tr>
             </thead>
             <tbody>
-              {pageFrames.map((_, frameIndex) => (
+                {pageFrames.map((_, frameIndex) => (
                 <tr key={frameIndex}>
-                  <td>#{frameIndex + 1}</td>
-                  {accessSequence.map((_, colIdx) => (
-                    <td key={colIdx}>-</td>
-                  ))}
-                </tr>
-              ))}
+                    <td>#{frameIndex + 1}</td>
+                    {accessSequence.map((_, colIdx) => (
+                    <td key={colIdx}>
+                    <input
+                    type="number"
+                    min={0}
+                    max={9}
+                    className="table-input"
+                    value={tableData[frameIndex]?.[colIdx] ?? ""}
+                    onChange={(e) => {
+                        const value = e.target.value === "" ? null : Number(e.target.value);
+                        setTableData((prev) => {
+                        const updated = [...prev];
+                        updated[frameIndex] = [...updated[frameIndex]];
+                        updated[frameIndex][colIdx] = value;
+                        return updated;
+                        });
+                    }}
+                    />
+                </td>
+                ))}
+            </tr>
+            ))}
             </tbody>
           </table>
         </div>
