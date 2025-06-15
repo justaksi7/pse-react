@@ -10,6 +10,7 @@ export default function PagingTrainer() {
   const [reload] = useState(0); 
   const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
   const [tableData, setTableData] = useState<(number | null)[][]>([]);
+  const [errorTable, setErrorTable] = useState<boolean[][]>([]);
 
 
   const generateAccessSequence = (length: number, maxPage: number): number[] => {
@@ -29,6 +30,11 @@ export default function PagingTrainer() {
         Array.from({ length: 10 }, () => null)
       )
     );
+    setErrorTable(
+        Array.from({ length: frameCount }, () =>
+          Array.from({ length: 10 }, () => false)
+        )
+      );
   }, [frameCount]);
   
   
@@ -36,6 +42,20 @@ export default function PagingTrainer() {
   useEffect(() => {
   resetTrainer();
 }, [frameCount, resetTrainer]);
+
+  const validateTable = () => {
+    const errors: boolean[][] = tableData.map((row) =>
+      row.map((cell) => cell !== null && (cell < 0 || cell > 9))
+    );
+    setErrorTable(errors);
+    const hasErrors = errors.some((row) => row.some((cell) => cell));
+    if (hasErrors) {
+      alert("Einige Eingaben sind ungültig (nur Seiten 0–9 erlaubt).");
+    } else {
+      alert("Alle Eingaben sind gültig!");
+    }
+  };
+  
 
 
   return (
@@ -107,20 +127,27 @@ export default function PagingTrainer() {
                     {accessSequence.map((_, colIdx) => (
                     <td key={colIdx}>
                     <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    className="table-input"
-                    value={tableData[frameIndex]?.[colIdx] ?? ""}
-                    onChange={(e) => {
-                        const value = e.target.value === "" ? null : Number(e.target.value);
-                        setTableData((prev) => {
-                        const updated = [...prev];
-                        updated[frameIndex] = [...updated[frameIndex]];
-                        updated[frameIndex][colIdx] = value;
-                        return updated;
-                        });
-                    }}
+                        type="number"
+                        min={0}
+                        max={9}
+                        className={`table-input ${errorTable[frameIndex]?.[colIdx] ? "input-error" : ""}`}
+                        value={tableData[frameIndex]?.[colIdx] ?? ""}
+                        onChange={(e) => {
+                            const value = e.target.value === "" ? null : Number(e.target.value);
+                            setTableData((prev) => {
+                            const updated = [...prev];
+                            updated[frameIndex] = [...updated[frameIndex]];
+                            updated[frameIndex][colIdx] = value;
+                            return updated;
+                            });
+
+                            setErrorTable((prev) => {
+                            const updated = [...prev];
+                            updated[frameIndex] = [...updated[frameIndex]];
+                            updated[frameIndex][colIdx] = false;
+                            return updated;
+                            });
+                        }}
                     />
                 </td>
                 ))}
@@ -129,7 +156,12 @@ export default function PagingTrainer() {
             </tbody>
           </table>
         </div>
-      </div>
+        <div className="validation-controls">
+            <button onClick={validateTable} className="validate-button">
+                Eingaben validieren
+            </button>
+        </div>
+       </div>
 
       <div className="leaderboard">
         <Leaderboard reloadTrigger={reload} table="paging" />
