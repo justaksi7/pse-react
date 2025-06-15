@@ -1,43 +1,103 @@
-import React, { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "../assets/styles/PagingTrainer.css";
+import { MainLayout } from "../layouts/MainLayout";
+import { Leaderboard } from "../components/Leaderboard";
 
-const PagingTrainer: React.FC = () => {
-  const [selectedMode, setSelectedMode] = useState<string | null>(null);
+export default function PagingTrainer() {
+  const [frameCount, setFrameCount] = useState(4);
+  const [pageFrames, setPageFrames] = useState<(number | null)[]>([]);
+  const [accessSequence, setAccessSequence] = useState<number[]>([]);
+  const [reload] = useState(0); 
 
-  const handleModeSelect = (mode: string) => {
-    if (mode === "FIFO" || mode === "NRU") {
-      setSelectedMode(mode);
-    } else {
-      alert(`Der Modus ${mode} ist noch nicht implementiert.`);
+  const generateAccessSequence = (length: number, maxPage: number): number[] => {
+    const sequence: number[] = [];
+    for (let i = 0; i < length; i++) {
+      sequence.push(Math.floor(Math.random() * maxPage));
     }
+    return sequence;
   };
 
-  return (
-    <div className="paging-trainer">
-      <h1 className="title">Paging Simulation</h1>
-      <p className="description">
-        Wähle einen Algorithmus, um die Paging-Simulation zu starten:
-      </p>
-      <div className="button-group">
-        {["FIFO", "NRU", "Second Chance", "LRU"].map((mode) => (
-          <button
-            key={mode}
-            className={`mode-button ${
-              selectedMode === mode ? "selected" : ""
-            }`}
-            onClick={() => handleModeSelect(mode)}
-          >
-            {mode}
-          </button>
-        ))}
-      </div>
-      {selectedMode && (
-        <div className="simulator-placeholder">
-          <p>🔧 Simulation für <strong>{selectedMode}</strong> wird hier erscheinen.</p>
-        </div>
-      )}
-    </div>
-  );
-};
+  const resetTrainer = useCallback(() => {
+    const initialFrames = new Array(frameCount).fill(null);
+    setPageFrames(initialFrames);
+    setAccessSequence(generateAccessSequence(10, 10));
+  }, [frameCount]); 
+  
 
-export default PagingTrainer;
+  useEffect(() => {
+  resetTrainer();
+}, [frameCount, resetTrainer]);
+
+
+  return (
+    <MainLayout
+      headerProps={{
+        onReset: resetTrainer,
+        onNewTask: resetTrainer,
+        elapsedTime: 0,
+      }}
+    >
+      <div className="paging-trainer">
+        <h1  className="title" >Paging Trainer</h1>
+        <p className="description"> 
+          Wähle unten einen Modus und führe die Paging-Algorithmen Schritt für Schritt aus.
+        </p>
+
+        <div className="config">
+          <label>
+            Anzahl Page Frames:
+            <select
+              value={frameCount}
+              onChange={(e) => setFrameCount(Number(e.target.value))}
+            >
+              {[3, 4, 5, 6].map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="sequence-display">
+          <h3>Speicherzugriffssequenz</h3>
+          <div className="access-sequence">
+            {accessSequence.map((page, index) => (
+              <span key={index} className="access-cell">
+                {page}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="frame-table">
+          <h3>Seitentabelle</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Frame</th>
+                {accessSequence.map((_, idx) => (
+                  <th key={idx}>{idx + 1}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pageFrames.map((_, frameIndex) => (
+                <tr key={frameIndex}>
+                  <td>#{frameIndex + 1}</td>
+                  {accessSequence.map((_, colIdx) => (
+                    <td key={colIdx}>-</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="leaderboard">
+        <Leaderboard reloadTrigger={reload} table="paging" />
+      </div>
+    </MainLayout>
+  );
+}
