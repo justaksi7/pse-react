@@ -8,6 +8,7 @@ export default function PagingTrainer() {
   const [pageFrames, setPageFrames] = useState<(number | null)[]>([]);
   const [accessSequence, setAccessSequence] = useState<number[]>([]);
   const [reload] = useState(0); 
+  const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
 
   const generateAccessSequence = (length: number, maxPage: number): number[] => {
     const sequence: number[] = [];
@@ -42,7 +43,17 @@ export default function PagingTrainer() {
         <p className="description"> 
           Wähle unten einen Modus und führe die Paging-Algorithmen Schritt für Schritt aus.
         </p>
-
+        <div className="button-group">
+            {["FIFO", "NRU"].map((m) => (
+                <button
+                key={m}
+                className={`mode-button ${mode === m ? "selected" : ""}`}
+                onClick={() => setMode(m as "FIFO" | "NRU")}
+                >
+                {m}
+                </button>
+            ))}
+        </div>
         <div className="config">
           <label>
             Anzahl Page Frames:
