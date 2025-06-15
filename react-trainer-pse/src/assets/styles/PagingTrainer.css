@@ -1,0 +1,51 @@
+.paging-trainer {
+    padding: 2rem;
+    text-align: center;
+  }
+  
+  .title {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+  }
+  
+  .description {
+    margin-bottom: 1.5rem;
+    color: #555;
+  }
+  
+  .button-group {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  
+  .mode-button {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    background-color: #f0f0f0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+  }
+  
+  .mode-button:hover {
+    background-color: #e2e2e2;
+  }
+  
+  .mode-button.selected {
+    background-color: #1e90ff;
+    color: white;
+    border-color: #1e90ff;
+  }
+  
+  .simulator-placeholder {
+    padding: 1rem;
+    border-top: 1px solid #ccc;
+    font-style: italic;
+    color: #666;
+  }
+  
