@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import "../assets/styles/PagingTrainer.css";
 import { MainLayout } from "../layouts/MainLayout";
 import { Leaderboard } from "../components/Leaderboard";
-import { validateFIFO } from "../utils/pagingAlgorithms";
+import { calculateNRUClass, validateFIFO } from "../utils/pagingAlgorithms";
 
 export default function PagingTrainer() {
+
+  type FrameMeta = {
+    page: number | null;
+    R: boolean;
+    M: boolean;
+  };
   const [frameCount, setFrameCount] = useState(4);
-  const [pageFrames, setPageFrames] = useState<(number | null)[]>([]);
+  const [pageFrames, setPageFrames] = useState<FrameMeta[]>([]);
   const [accessSequence, setAccessSequence] = useState<number[]>([]);
   const [reload] = useState(0); 
   const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
@@ -23,7 +29,12 @@ export default function PagingTrainer() {
   };
 
   const resetTrainer = useCallback(() => {
-    const initialFrames = new Array(frameCount).fill(null);
+    
+    const initialFrames = Array.from({ length: frameCount }, () => ({
+      page: null,
+      R: false,
+      M: false,
+    }));
     setPageFrames(initialFrames);
     setAccessSequence(generateAccessSequence(10, 10));
     setTableData(
@@ -44,7 +55,7 @@ export default function PagingTrainer() {
   resetTrainer();
 }, [frameCount, resetTrainer]);
 
-  const validateTable = () => {
+  const validateTable = (): boolean => {
     const errors: boolean[][] = tableData.map((row) =>
       row.map((cell) => cell !== null && (cell < 0 || cell > 9))
     );
@@ -52,16 +63,28 @@ export default function PagingTrainer() {
     const hasErrors = errors.some((row) => row.some((cell) => cell));
     if (hasErrors) {
       alert("Einige Eingaben sind ungültig (nur Seiten 0–9 erlaubt).");
+      return false;
     } else {
-      alert("Alle Eingaben sind gültig!");
+      return true;
     }
   };
+
 
   const checkSolution = () => {
     if (!mode) {
       alert("Bitte wähle zuerst einen Modus aus.");
       return;
     }
+
+    const isTableEmpty = tableData.every(row =>
+      row.every(cell => cell === null)
+    );
+    if (isTableEmpty) {
+      alert("❌ Bitte fülle mindestens einen Schritt der Tabelle aus.");
+      return;
+    }
+    
+    if (!validateTable()) return;
   
     if (mode === "FIFO") {
       const { expected } = validateFIFO(accessSequence, frameCount);
@@ -98,7 +121,6 @@ export default function PagingTrainer() {
   };
   
   
-
 
   return (
     <MainLayout
@@ -150,7 +172,9 @@ export default function PagingTrainer() {
             ))}
           </div>
         </div>
-
+      
+      {/* FIFO-Tabelle anzeigen, wenn Modus FIFO ist */}
+      {mode === "FIFO" && (
         <div className="frame-table">
           <h3>Seitentabelle</h3>
           <table>
@@ -198,6 +222,59 @@ export default function PagingTrainer() {
             </tbody>
           </table>
         </div>
+      )}
+    
+    {/* NRU-Tabelle anzeigen, wenn Modus NRU ist */}
+    {mode === "NRU" && (
+      <div className="nru-info">
+            <h3>R-/M-Bits & NRU-Klasse je Frame</h3>
+            <table className="nru-table">
+              <thead>
+                <tr>
+                  <th>Frame</th>
+                  <th>Seite</th>
+                  <th>R-Bit</th>
+                  <th>M-Bit</th>
+                  <th>NRU-Klasse</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageFrames.map((frame, index) => (
+                  <tr key={index}>
+                    <td>#{index + 1}</td>
+                    <td>{frame.page !== null ? frame.page : "-"}</td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={frame.R}
+                        onChange={() => {
+                          const updated = [...pageFrames];
+                          updated[index] = { ...updated[index], R: !frame.R };
+                          setPageFrames(updated);
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={frame.M}
+                        onChange={() => {
+                          const updated = [...pageFrames];
+                          updated[index] = { ...updated[index], M: !frame.M };
+                          setPageFrames(updated);
+                        }}
+                      />
+                    </td>
+                    <td>{calculateNRUClass(frame.R, frame.M)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+        </div>
+      )}
+
+
+
         <div className="validation-controls">
           <button onClick={checkSolution} className="validate-button">
             Lösung überprüfen

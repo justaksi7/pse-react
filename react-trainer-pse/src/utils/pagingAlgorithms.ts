@@ -41,4 +41,12 @@ export interface PageFrameState {
   
     return { expected, feedback };
   }
+
+  export function calculateNRUClass(R: boolean, M: boolean): number {
+    if (!R && !M) return 0;
+    if (!R && M) return 1;
+    if (R && !M) return 2;
+    return 3;
+  }
+  
   

@@ -104,4 +104,19 @@
     background-color: #ffe5e5;
   }
   
+  .nru-info {
+    margin-top: 2rem;
+  }
+  
+  .nru-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  .nru-table th,
+  .nru-table td {
+    padding: 8px;
+    border: 1px solid #ccc;
+    text-align: center;
+  }
   
