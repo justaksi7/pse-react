@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import "../assets/styles/PagingTrainer.css";
 import { MainLayout } from "../layouts/MainLayout";
 import { Leaderboard } from "../components/Leaderboard";
+import { validateFIFO } from "../utils/pagingAlgorithms";
 
 export default function PagingTrainer() {
   const [frameCount, setFrameCount] = useState(4);
@@ -55,6 +56,47 @@ export default function PagingTrainer() {
       alert("Alle Eingaben sind gültig!");
     }
   };
+
+  const checkSolution = () => {
+    if (!mode) {
+      alert("Bitte wähle zuerst einen Modus aus.");
+      return;
+    }
+  
+    if (mode === "FIFO") {
+      const { expected } = validateFIFO(accessSequence, frameCount);
+      const feedbackMessages: string[] = [];
+  
+      const newErrorTable = errorTable.map((row) => [...row]);
+  
+      for (let row = 0; row < frameCount; row++) {
+        for (let col = 0; col < accessSequence.length; col++) {
+          const userValue = tableData[row][col];
+          const correctValue = expected[row][col];
+          const isCorrect = userValue === correctValue;
+  
+          newErrorTable[row][col] = !isCorrect;
+  
+          if (!isCorrect && userValue !== null) {
+            feedbackMessages.push(
+              `Zelle [Frame ${row + 1}, Schritt ${col + 1}]: erwartet ${correctValue}, aber ${userValue} eingegeben.`
+            );
+          }
+        }
+      }
+  
+      setErrorTable(newErrorTable);
+  
+      if (feedbackMessages.length === 0) {
+        alert("🎉 Korrekt! Alle Eingaben stimmen mit dem FIFO-Verlauf überein.");
+      } else {
+        alert(`❌ ${feedbackMessages.length} Fehler gefunden:\n\n${feedbackMessages.join("\n")}`);
+      }
+    } else {
+      alert("Nur FIFO wird bisher unterstützt.");
+    }
+  };
+  
   
 
 
@@ -157,9 +199,9 @@ export default function PagingTrainer() {
           </table>
         </div>
         <div className="validation-controls">
-            <button onClick={validateTable} className="validate-button">
-                Eingaben validieren
-            </button>
+          <button onClick={checkSolution} className="validate-button">
+            Lösung überprüfen
+          </button>
         </div>
        </div>
 
