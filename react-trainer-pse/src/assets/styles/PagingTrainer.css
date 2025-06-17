@@ -147,4 +147,21 @@
     font-weight: bold;
     border-color: #007acc;
   }
+  .nru-dual-view {
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  
+  .nru-table-wrapper {
+    flex: 1;
+    min-width: 300px;
+  }
+  
+  .nru-step-table.readonly td input {
+    background-color: #f4f4f4;
+    border: none;
+    pointer-events: none;
+  }
   

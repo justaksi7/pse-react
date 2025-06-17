@@ -251,28 +251,65 @@ export default function PagingTrainer() {
             {step > 1 && step % 4 === 1 && (
               <p className="bit-reset-info">⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!</p>
             )}
-            <table className="nru-step-table">
-              <thead>
-                <tr>
-                  <th>Frame</th>
-                  <th>Seite</th>
-                  <th>R</th>
-                  <th>M</th>
-                  <th>Klasse</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentFrames.map((f, idx) => (
-                  <tr key={idx}>
-                    <td>#{idx + 1}</td>
-                    <td><input type="number" value={f.page ?? ""} disabled={isInitialStep} onChange={(e) => updateFrame(idx, "page", Number(e.target.value))} /></td>
-                    <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
-                    <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
-                    <td>{calculateNRUClass(f.R, f.M)}</td>
+            
+            <div className="nru-dual-view">
+            {/* Vorheriger Schritt – nur anzeigen, wenn vorhanden */}
+            {step > 0 && (
+              <div className="nru-table-wrapper">
+                <h4>🔙 Vorheriger Zustand (Schritt {step - 1})</h4>
+                <table className="nru-step-table readonly">
+                  <thead>
+                    <tr>
+                      <th>Frame</th>
+                      <th>Seite</th>
+                      <th>R</th>
+                      <th>M</th>
+                      <th>Klasse</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {userHistory[step - 1]?.map((f, idx) => (
+                      <tr key={idx}>
+                        <td>#{idx + 1}</td>
+                        <td>{f.page ?? "-"}</td>
+                        <td>{f.R ? "1" : "0"}</td>
+                        <td>{f.M ? "1" : "0"}</td>
+                        <td>{calculateNRUClass(f.R, f.M)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Aktueller Schritt */}
+            <div className="nru-table-wrapper">
+              <h4>✏️ Aktueller Zustand (Schritt {step})</h4>
+              <table className="nru-step-table">
+                <thead>
+                  <tr>
+                    <th>Frame</th>
+                    <th>Seite</th>
+                    <th>R</th>
+                    <th>M</th>
+                    <th>Klasse</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {currentFrames.map((f, idx) => (
+                    <tr key={idx}>
+                      <td>#{idx + 1}</td>
+                      <td><input type="number" value={f.page ?? ""} disabled={isInitialStep} onChange={(e) => updateFrame(idx, "page", Number(e.target.value))} /></td>
+                      <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
+                      <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
+                      <td>{calculateNRUClass(f.R, f.M)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
             <div className="step-controls">
               <button onClick={() => setStep(s => Math.max(0, s - 1))}>⬅️ Zurück</button>
               <button onClick={validateStep} disabled={step === 0}>✅ Überprüfen</button>
