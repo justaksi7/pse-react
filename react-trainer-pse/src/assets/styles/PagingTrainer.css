@@ -118,3 +118,33 @@
     margin: 1em 0;
   }
   
+  .step-progress {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 1rem 0;
+  }
+  
+  .step-button {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    min-width: 2.2rem;
+    transition: background 0.2s ease;
+  }
+  
+  .step-button:hover {
+    background: #f0f0f0;
+  }
+  
+  .step-button.active-step {
+    background: #007acc;
+    color: white;
+    font-weight: bold;
+    border-color: #007acc;
+  }
+  

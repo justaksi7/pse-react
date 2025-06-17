@@ -235,6 +235,19 @@ export default function PagingTrainer() {
         {mode === "NRU" && (
           <>
             <h3>Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}</h3>
+          
+            <div className="step-progress">
+              {accessSequence.map((_, idx) => (
+                <button
+                  key={idx}
+                  className={`step-button ${step === idx + 1 ? "active-step" : ""}`}
+                  onClick={() => setStep(idx + 1)}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+            </div>
+
             {step > 1 && step % 4 === 1 && (
               <p className="bit-reset-info">⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!</p>
             )}
