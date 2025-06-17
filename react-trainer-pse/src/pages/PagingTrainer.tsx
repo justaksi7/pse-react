@@ -143,6 +143,14 @@ export default function PagingTrainer() {
   const isInitialStep = step === 0;
   const currentAccess = accessSequence[step - 1];
 
+  const handleModeSelection = (m: string) => {
+    if (m === "FIFO" || m === "NRU") {
+      setMode(m as "FIFO" | "NRU");
+    } else {
+      alert(`🚧 Der Modus "${m}" ist noch nicht implementiert.`);
+    }
+  };
+
   return (
     <MainLayout
       headerProps={{ onReset: resetTrainer, onNewTask: resetTrainer, elapsedTime: 0 }}
@@ -152,11 +160,11 @@ export default function PagingTrainer() {
         <p>Wähle einen Modus und bearbeite die Schritte.</p>
 
         <div className="button-group">
-          {["FIFO", "NRU"].map((m) => (
+          {["FIFO", "Second Chance", "NRU", "LRU"].map((m) => (
             <button
               key={m}
               className={`mode-button ${mode === m ? "selected" : ""}`}
-              onClick={() => setMode(m as "FIFO" | "NRU")}
+              onClick={() => handleModeSelection(m)}
             >
               {m}
             </button>
