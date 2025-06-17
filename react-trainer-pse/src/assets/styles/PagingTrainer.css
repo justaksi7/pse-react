@@ -103,20 +103,18 @@
     border: 2px solid red;
     background-color: #ffe5e5;
   }
-  
-  .nru-info {
-    margin-top: 2rem;
+
+  .feedback-success {
+    color: green;
+    font-weight: bold;
   }
-  
-  .nru-table {
-    width: 100%;
-    border-collapse: collapse;
+  .feedback-error {
+    color: crimson;
   }
-  
-  .nru-table th,
-  .nru-table td {
-    padding: 8px;
-    border: 1px solid #ccc;
-    text-align: center;
+  .bit-reset-info {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 0.5em;
+    margin: 1em 0;
   }
   
