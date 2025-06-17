@@ -1,23 +1,46 @@
-.paging-trainer {
-    padding: 2rem;
+/* ============================================
+   Grundlayout & Seitenstruktur
+   ============================================ */
+
+   .paging-trainer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
     text-align: center;
+    font-family: "Segoe UI", sans-serif;
+    background-color: #fafafa;
   }
   
-  .title {
-    font-size: 2rem;
-    font-weight: bold;
+  .paging-trainer h1.title {
+    font-size: 2.5rem;
+    font-weight: 800;
     margin-bottom: 0.5rem;
+    color: #1a1a1a;
   }
   
-  .description {
-    margin-bottom: 1.5rem;
-    color: #555;
-  }
   
-  .config {
-    margin-bottom: 1.5rem;
+  .paging-trainer p.description {
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin-bottom: 2rem;
+    color: #333;
   }
 
+  .config {
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+  .config select {
+    font-size: 1.1rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    margin-left: 0.5rem;
+  }
+  
+  /* ============================================
+     Moduswahl & Buttons
+     ============================================ */
+  
   .button-group {
     display: flex;
     justify-content: center;
@@ -26,16 +49,15 @@
     margin-bottom: 2rem;
   }
   
-  .mode-button {
-    padding: 0.75rem 1.5rem;
-    font-size: 1rem;
-    background-color: #f0f0f0;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-  }
-  
+.mode-button {
+  padding: 0.8rem 1.6rem;
+  font-size: 1.1rem;
+  background-color: #eaeaea;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: all 0.2s ease-in-out;
+}
+
   .mode-button:hover {
     background-color: #e2e2e2;
   }
@@ -46,6 +68,9 @@
     border-color: #1e90ff;
   }
   
+  /* ============================================
+     Speicherzugriffssequenz
+     ============================================ */
   
   .sequence-display {
     margin-bottom: 2rem;
@@ -64,14 +89,33 @@
     font-weight: bold;
   }
   
-  .frame-table table {
+  /* ============================================
+     Tabellen & Eingaben
+     ============================================ */
+  
+  table {
     width: 100%;
+    background-color: white;
     border-collapse: collapse;
-    margin-top: 1rem;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  .table-title {
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+    color: #2c2c2c;
   }
   
-  .frame-table th,
-  .frame-table td {
+  
+  th {
+    background-color: #f6f6f6;
+    font-weight: 600;
+  }
+  
+  th, td {
     border: 1px solid #ccc;
     padding: 0.5rem;
     text-align: center;
@@ -83,40 +127,61 @@
     font-size: 1rem;
     text-align: center;
   }
+  
+  .input-error {
+    border: 2px solid red;
+    background-color: #ffe5e5;
+  }
+  
 
+  
+  /* ============================================
+     Step- und Kontrollbuttons
+     ============================================ */
+     
+     .step-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1.1rem; /* statt 1rem → mehr Abstand */
+      flex-wrap: wrap;
+      margin: 1.5rem 0;
+    }
+    
+     .step-controls button {
+      background-color: #007acc;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+     }
+    
+    .step-controls button:hover {
+      background-color: #005fa3;
+    }
+    
+    .step-controls button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    
+  
   .validate-button {
     margin-top: 1rem;
-    padding: 0.6rem 1.2rem;
     background-color: #28a745;
     color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1rem;
   }
   
   .validate-button:hover {
     background-color: #218838;
   }
   
-  .input-error {
-    border: 2px solid red;
-    background-color: #ffe5e5;
-  }
-
-  .feedback-success {
-    color: green;
-    font-weight: bold;
-  }
-  .feedback-error {
-    color: crimson;
-  }
-  .bit-reset-info {
-    background-color: #fff3cd;
-    border-left: 4px solid #ffc107;
-    padding: 0.5em;
-    margin: 1em 0;
-  }
+  /* ============================================
+     Fortschrittsanzeige
+     ============================================ */
   
   .step-progress {
     display: flex;
@@ -147,6 +212,39 @@
     font-weight: bold;
     border-color: #007acc;
   }
+  
+  /* ============================================
+     Feedback & Hinweise
+     ============================================ */
+  
+  .feedback-box {
+    background-color: #f9f9f9;
+    border-left: 4px solid #007acc;
+    padding: 1rem;
+    margin-top: 1rem;
+    text-align: left;
+  }
+  
+  .feedback-success {
+    color: green;
+    font-weight: bold;
+  }
+  
+  .feedback-error {
+    color: crimson;
+  }
+  
+  .bit-reset-info {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 0.5em;
+    margin: 1em 0;
+  }
+  
+  /* ============================================
+     NRU – Zwei Tabellen nebeneinander
+     ============================================ */
+  
   .nru-dual-view {
     display: flex;
     gap: 2rem;
@@ -163,5 +261,42 @@
     background-color: #f4f4f4;
     border: none;
     pointer-events: none;
+  }
+  
+  /* ============================================
+     Sonstiges
+     ============================================ */
+  
+  .leaderboard {
+    margin-top: 3rem;
+  }
+  
+  /* ============================================
+     Responsive Anpassung (Mobil)
+     ============================================ */
+  
+  @media (max-width: 768px) {
+    .nru-dual-view {
+      flex-direction: column;
+    }
+  
+    .step-progress {
+      justify-content: flex-start;
+      overflow-x: auto;
+      padding: 0.5rem 0;
+    }
+  
+    .step-button {
+      flex: none;
+    }
+  
+    .paging-trainer {
+      padding: 1rem 0.5rem;
+    }
+  
+    .frame-table table,
+    .nru-step-table {
+      font-size: 0.85rem;
+    }
   }
   

@@ -112,11 +112,11 @@ export default function PagingTrainer() {
 
   const validateStep = () => {
     if (!solution || step === 0) return;
-  
+
     const expected = solution.metaHistory?.[step - 1] || [];
     const actual = userHistory[step] || [];
     const messages: string[] = [];
-  
+
     for (let i = 0; i < frameCount; i++) {
       const e = expected[i];
       const a = actual[i];
@@ -124,20 +124,18 @@ export default function PagingTrainer() {
         messages.push(`❌ Frame ${i + 1}: erwartet Seite ${e.page}, R=${e.R}, M=${e.M}`);
       }
     }
-  
+
     if (messages.length === 0) {
       const feedbackLines = solution.feedback?.filter(line =>
         line.startsWith(`Schritt ${step}:`)
       ) || [];
-  
+
       messages.push(`✅ Schritt ${step}: korrekt!`);
       messages.push(...feedbackLines);
     }
-  
+
     setFeedback(messages);
   };
-  
-  
 
   const currentFrames = mode === "NRU" ? userHistory[step] || [] : [];
   const isInitialStep = step === 0;
@@ -156,11 +154,11 @@ export default function PagingTrainer() {
       headerProps={{ onReset: resetTrainer, onNewTask: resetTrainer, elapsedTime: 0 }}
     >
       <div className="paging-trainer">
-        <h1>Paging Trainer</h1>
-        <p>Wähle einen Modus und bearbeite die Schritte.</p>
+        <h1 className="title">Paging Trainer</h1>
+        <p className="description">Wähle einen Modus und bearbeite die Schritte.</p>
 
         <div className="button-group">
-          {["FIFO", "Second Chance", "NRU", "LRU"].map((m) => (
+          {['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (
             <button
               key={m}
               className={`mode-button ${mode === m ? "selected" : ""}`}
@@ -171,163 +169,167 @@ export default function PagingTrainer() {
           ))}
         </div>
 
-        <div className="config">
-          <label>
-            Anzahl Page Frames:
-            <select value={frameCount} onChange={(e) => setFrameCount(Number(e.target.value))}>
-              {[3, 4, 5, 6].map((count) => (
-                <option key={count} value={count}>{count}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="sequence-display">
-          <h3>Speicherzugriffssequenz</h3>
-          <div className="access-sequence">
-            {accessSequence.map((page, idx) => (
-              <span key={idx} className={`access-cell ${idx + 1 === step ? "active" : ""}`}>{page}</span>
-            ))}
-          </div>
-        </div>
-
-        {mode === "FIFO" && (
-          <div className="frame-table">
-            <h3>Seitentabelle (FIFO)</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>Frame</th>
-                  {accessSequence.map((_, idx) => <th key={idx}>{idx + 1}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {tableData.map((row, rowIdx) => (
-                  <tr key={rowIdx}>
-                    <td>#{rowIdx + 1}</td>
-                    {row.map((val, colIdx) => (
-                      <td key={colIdx}>
-                        <input
-                          type="number"
-                          min={0}
-                          max={9}
-                          value={val ?? ""}
-                          className={`table-input ${errorTable[rowIdx]?.[colIdx] ? "input-error" : ""}`}
-                          onChange={(e) => {
-                            const value = e.target.value === "" ? null : Number(e.target.value);
-                            setTableData(prev => {
-                              const updated = [...prev];
-                              updated[rowIdx] = [...updated[rowIdx]];
-                              updated[rowIdx][colIdx] = value;
-                              return updated;
-                            });
-                          }}
-                        />
-                      </td>
+        {mode && (
+          <div className="layout-split">
+            <div className="layout-left">
+              <div className="config">
+                <label>
+                  Anzahl Page Frames:
+                  <select value={frameCount} onChange={(e) => setFrameCount(Number(e.target.value))}>
+                    {[3, 4, 5, 6].map((count) => (
+                      <option key={count} value={count}>{count}</option>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {mode === "NRU" && (
-          <>
-            <h3>Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}</h3>
-          
-            <div className="step-progress">
-              {accessSequence.map((_, idx) => (
-                <button
-                  key={idx}
-                  className={`step-button ${step === idx + 1 ? "active-step" : ""}`}
-                  onClick={() => setStep(idx + 1)}
-                >
-                  {idx + 1}
-                </button>
-              ))}
-            </div>
-
-            {step > 1 && step % 4 === 1 && (
-              <p className="bit-reset-info">⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!</p>
-            )}
-            
-            <div className="nru-dual-view">
-            {/* Vorheriger Schritt – nur anzeigen, wenn vorhanden */}
-            {step > 0 && (
-              <div className="nru-table-wrapper">
-                <h4>🔙 Vorheriger Zustand (Schritt {step - 1})</h4>
-                <table className="nru-step-table readonly">
-                  <thead>
-                    <tr>
-                      <th>Frame</th>
-                      <th>Seite</th>
-                      <th>R</th>
-                      <th>M</th>
-                      <th>Klasse</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userHistory[step - 1]?.map((f, idx) => (
-                      <tr key={idx}>
-                        <td>#{idx + 1}</td>
-                        <td>{f.page ?? "-"}</td>
-                        <td>{f.R ? "1" : "0"}</td>
-                        <td>{f.M ? "1" : "0"}</td>
-                        <td>{calculateNRUClass(f.R, f.M)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  </select>
+                </label>
               </div>
-            )}
 
-            {/* Aktueller Schritt */}
-            <div className="nru-table-wrapper">
-              <h4>✏️ Aktueller Zustand (Schritt {step})</h4>
-              <table className="nru-step-table">
-                <thead>
-                  <tr>
-                    <th>Frame</th>
-                    <th>Seite</th>
-                    <th>R</th>
-                    <th>M</th>
-                    <th>Klasse</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currentFrames.map((f, idx) => (
-                    <tr key={idx}>
-                      <td>#{idx + 1}</td>
-                      <td><input type="number" value={f.page ?? ""} disabled={isInitialStep} onChange={(e) => updateFrame(idx, "page", Number(e.target.value))} /></td>
-                      <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
-                      <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
-                      <td>{calculateNRUClass(f.R, f.M)}</td>
-                    </tr>
+              <div className="sequence-display">
+                <h3>Speicherzugriffssequenz</h3>
+                <div className="access-sequence">
+                  {accessSequence.map((page, idx) => (
+                    <span key={idx} className={`access-cell ${idx + 1 === step ? "active" : ""}`}>{page}</span>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
+            </div>
+
+            <div className="layout-right">
+              {mode === "FIFO" && (
+                <div className="frame-table">
+                  <h3 className="table-title">Seitentabelle (FIFO)</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Frame</th>
+                        {accessSequence.map((_, idx) => <th key={idx}>{idx + 1}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableData.map((row, rowIdx) => (
+                        <tr key={rowIdx}>
+                          <td>#{rowIdx + 1}</td>
+                          {row.map((val, colIdx) => (
+                            <td key={colIdx}>
+                              <input
+                                type="number"
+                                min={0}
+                                max={9}
+                                value={val ?? ""}
+                                className={`table-input ${errorTable[rowIdx]?.[colIdx] ? "input-error" : ""}`}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? null : Number(e.target.value);
+                                  setTableData(prev => {
+                                    const updated = [...prev];
+                                    updated[rowIdx] = [...updated[rowIdx]];
+                                    updated[rowIdx][colIdx] = value;
+                                    return updated;
+                                  });
+                                }}
+                              />
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  <div className="validation-controls">
+                    <button onClick={checkSolution} className="validate-button">
+                      Lösung überprüfen
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {mode === "NRU" && (
+                <>
+                  <h3>Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}</h3>
+
+                  <div className="step-progress">
+                    {accessSequence.map((_, idx) => (
+                      <button
+                        key={idx}
+                        className={`step-button ${step === idx + 1 ? "active-step" : ""}`}
+                        onClick={() => setStep(idx + 1)}
+                      >
+                        {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+
+                  {step > 1 && step % 4 === 1 && (
+                    <p className="bit-reset-info">⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!</p>
+                  )}
+
+                  <div className="nru-dual-view">
+                    {step > 0 && (
+                      <div className="nru-table-wrapper">
+                        <h4>🔙 Vorheriger Zustand (Schritt {step - 1})</h4>
+                        <table className="nru-step-table readonly">
+                          <thead>
+                            <tr>
+                              <th>Frame</th>
+                              <th>Seite</th>
+                              <th>R</th>
+                              <th>M</th>
+                              <th>Klasse</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {userHistory[step - 1]?.map((f, idx) => (
+                              <tr key={idx}>
+                                <td>#{idx + 1}</td>
+                                <td>{f.page ?? "-"}</td>
+                                <td>{f.R ? "1" : "0"}</td>
+                                <td>{f.M ? "1" : "0"}</td>
+                                <td>{calculateNRUClass(f.R, f.M)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    <div className="nru-table-wrapper">
+                      <h4>✏️ Aktueller Zustand (Schritt {step})</h4>
+                      <table className="nru-step-table">
+                        <thead>
+                          <tr>
+                            <th>Frame</th>
+                            <th>Seite</th>
+                            <th>R</th>
+                            <th>M</th>
+                            <th>Klasse</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {currentFrames.map((f, idx) => (
+                            <tr key={idx}>
+                              <td>#{idx + 1}</td>
+                              <td><input type="number" value={f.page ?? ""} disabled={isInitialStep} onChange={(e) => updateFrame(idx, "page", Number(e.target.value))} /></td>
+                              <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
+                              <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
+                              <td>{calculateNRUClass(f.R, f.M)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="step-controls">
+                    <button onClick={() => setStep(s => Math.max(0, s - 1))}>⬅️ Zurück</button>
+                    <button onClick={validateStep} disabled={step === 0}>✅ Überprüfen</button>
+                    <button onClick={() => setStep(s => Math.min(accessSequence.length, s + 1))}>➡️ Weiter</button>
+                  </div>
+                  <div className="feedback-box">
+                    {feedback.map((line, i) => <p key={i} className={line.includes("R-Bits wurden") ? "bit-reset-info" : ""}>{line}</p>)}
+                  </div>
+                </>
+              )}
             </div>
           </div>
-
-            <div className="step-controls">
-              <button onClick={() => setStep(s => Math.max(0, s - 1))}>⬅️ Zurück</button>
-              <button onClick={validateStep} disabled={step === 0}>✅ Überprüfen</button>
-              <button onClick={() => setStep(s => Math.min(accessSequence.length, s + 1))}>➡️ Weiter</button>
-            </div>
-            <div className="feedback-box">
-              {feedback.map((line, i) => <p key={i}>{line}</p>)}
-            </div>
-          </>
         )}
-
-        <div className="validation-controls">
-          {mode === "FIFO" && (
-            <button onClick={checkSolution} className="validate-button">
-              Lösung überprüfen
-            </button>
-          )}
-        </div>
 
         <div className="leaderboard">
           <Leaderboard reloadTrigger={reload} table="paging" />
