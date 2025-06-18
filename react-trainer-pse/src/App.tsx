@@ -7,6 +7,7 @@ import 'highlight.js/styles/github.css';
 import SchedulerTrainer from "./pages/SchedulerTrainer";
 // import other algorithm pages as needed
 import './App.css';
+import PagingTrainer from "./pages/PagingTrainer";
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
         <Route path="/scheduler/:token" element={<SchedulerTrainer />} />
         <Route path="/deadlock" element={<DeadlockTrainer />} />
         <Route path="/deadlock/:token" element={<DeadlockTrainer />} />
+        <Route path="/paging" element={<PagingTrainer />} />
         {/* Add other routes here */}
       </Routes>
     </BrowserRouter>
