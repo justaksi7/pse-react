@@ -88,6 +88,15 @@ export function generateDeadlockTask(): DeadlockTask {
     // Resource allocated to next process
     edges.push({ from: r, to: nextP, type: 'allocation' });
   }
+  // Helper function to check if a node has any edges (incoming or outgoing)
+  const hasAnyEdges = (nodeId: string, edgeList: GraphEdge[]) => {
+    return edgeList.some(e => e.from === nodeId || e.to === nodeId);
+  };
+
+  // Helper function to get nodes without any edges
+  const getIsolatedNodes = (allNodes: GraphNode[], edgeList: GraphEdge[]) => {
+    return allNodes.filter(node => !hasAnyEdges(node.id, edgeList));
+  };
 
   // Add some random additional edges
   const additionalEdges = Math.floor(Math.random() * 3) + 2;
@@ -115,8 +124,177 @@ export function generateDeadlockTask(): DeadlockTask {
       }
     }
   }
+
+  // Ensure no isolated nodes exist by connecting them to the main graph
+  let isolatedNodes = getIsolatedNodes(nodes, edges);
+  while (isolatedNodes.length > 0) {
+    const isolatedNode = isolatedNodes[0];
+    const connectedNodes = nodes.filter(node => hasAnyEdges(node.id, edges));
+    
+    if (connectedNodes.length === 0) {
+      // If no connected nodes exist yet, create a minimal connection
+      if (isolatedNodes.length >= 2) {
+        const node1 = isolatedNodes[0];
+        const node2 = isolatedNodes[1];
+        if (node1.type === 'process' && node2.type === 'resource') {
+          edges.push({ from: node1.id, to: node2.id, type: 'request' });
+        } else if (node1.type === 'resource' && node2.type === 'process') {
+          edges.push({ from: node1.id, to: node2.id, type: 'allocation' });
+        } else {
+          // Same type nodes, find a different type to connect through
+          const otherTypeNodes = nodes.filter(n => n.type !== node1.type);
+          if (otherTypeNodes.length > 0) {
+            const bridgeNode = otherTypeNodes[Math.floor(Math.random() * otherTypeNodes.length)];
+            if (node1.type === 'process') {
+              edges.push({ from: node1.id, to: bridgeNode.id, type: 'request' });
+              edges.push({ from: bridgeNode.id, to: node2.id, type: 'allocation' });
+            } else {
+              edges.push({ from: bridgeNode.id, to: node1.id, type: 'request' });
+              edges.push({ from: node1.id, to: node2.id, type: 'allocation' });
+            }
+          }
+        }
+      }
+    } else {
+      // Connect isolated node to existing graph
+      const targetNode = connectedNodes[Math.floor(Math.random() * connectedNodes.length)];
+      
+      // Create appropriate edge based on node types
+      if (isolatedNode.type === 'process' && targetNode.type === 'resource') {
+        // Process requests resource (if not already allocated)
+        if (!edges.some(e => e.from === targetNode.id && e.type === 'allocation')) {
+          edges.push({ from: isolatedNode.id, to: targetNode.id, type: 'request' });
+        } else {
+          // Resource already allocated, find another resource or create allocation from this resource
+          const availableResources = resourceIds.filter(r => 
+            !edges.some(e => e.from === r && e.type === 'allocation')
+          );
+          if (availableResources.length > 0) {
+            const availableResource = availableResources[Math.floor(Math.random() * availableResources.length)];
+            edges.push({ from: isolatedNode.id, to: availableResource, type: 'request' });
+          } else {
+            // Create a dead end: resource allocates to isolated process
+            edges.push({ from: targetNode.id, to: isolatedNode.id, type: 'allocation' });
+          }
+        }
+      } else if (isolatedNode.type === 'resource' && targetNode.type === 'process') {
+        // Resource can be allocated to process (single allocation rule)
+        if (!edges.some(e => e.from === isolatedNode.id && e.type === 'allocation')) {
+          edges.push({ from: isolatedNode.id, to: targetNode.id, type: 'allocation' });
+        } else {
+          // Find a process that can request this resource
+          const requestingProcesses = processIds.filter(p => 
+            !edges.some(e => e.from === p && e.to === isolatedNode.id && e.type === 'request')
+          );
+          if (requestingProcesses.length > 0) {
+            const requestingProcess = requestingProcesses[Math.floor(Math.random() * requestingProcesses.length)];
+            edges.push({ from: requestingProcess, to: isolatedNode.id, type: 'request' });
+          }
+        }
+      } else if (isolatedNode.type === targetNode.type) {
+        // Same type, need bridge connection
+        const bridgeNodes = nodes.filter(n => n.type !== isolatedNode.type && hasAnyEdges(n.id, edges));
+        if (bridgeNodes.length > 0) {
+          const bridge = bridgeNodes[Math.floor(Math.random() * bridgeNodes.length)];
+          if (isolatedNode.type === 'process') {
+            edges.push({ from: isolatedNode.id, to: bridge.id, type: 'request' });
+          } else {
+            // Find a process to request from this isolated resource
+            const availableProcesses = processIds.filter(p => hasAnyEdges(p, edges));
+            if (availableProcesses.length > 0) {
+              const process = availableProcesses[Math.floor(Math.random() * availableProcesses.length)];
+              edges.push({ from: process, to: isolatedNode.id, type: 'request' });
+            }
+          }
+        }
+      }
+    }
+    
+    // Update isolated nodes list
+    isolatedNodes = getIsolatedNodes(nodes, edges);
+  }
+
+  // Add some additional dead-end paths to increase difficulty
+  const deadEndCount = Math.floor(Math.random() * 2) + 1; // 1-2 dead ends
+  for (let i = 0; i < deadEndCount; i++) {
+    // Find nodes that could create dead ends (nodes with outgoing edges but fewer incoming edges)
+    const candidateNodes = nodes.filter(node => {
+      const outgoing = edges.filter(e => e.from === node.id).length;
+      const incoming = edges.filter(e => e.to === node.id).length;
+      return outgoing > 0 && incoming <= outgoing;
+    });
+    
+    if (candidateNodes.length > 0) {
+      const sourceNode = candidateNodes[Math.floor(Math.random() * candidateNodes.length)];
+      
+      // Find a target that would create a dead end
+      let targetCandidates: string[] = [];
+      if (sourceNode.type === 'process') {
+        targetCandidates = resourceIds.filter(r => 
+          !edges.some(e => e.from === sourceNode.id && e.to === r && e.type === 'request') &&
+          !edges.some(e => e.from === r && e.type === 'allocation') // Resource not allocated
+        );
+      } else {
+        targetCandidates = processIds.filter(p => 
+          !edges.some(e => e.from === sourceNode.id && e.to === p && e.type === 'allocation') &&
+          !edges.some(e => e.from === sourceNode.id && e.type === 'allocation') // Resource not yet allocated
+        );
+      }
+      
+      if (targetCandidates.length > 0) {
+        const target = targetCandidates[Math.floor(Math.random() * targetCandidates.length)];
+        const edgeType = sourceNode.type === 'process' ? 'request' : 'allocation';
+        edges.push({ from: sourceNode.id, to: target, type: edgeType });
+      }
+    }
+  }
+
+  // Verify that at least one cycle still exists after modifications
+  let cycles = findAllCycles(nodes, edges);
   
-  const cycles = findAllCycles(nodes, edges);
+  // If no cycles exist, ensure we create one by enhancing the existing structure
+  if (cycles.length === 0) {
+    // Find processes and resources that can form a simple cycle
+    const availableProcesses = processIds.filter(p => 
+      edges.some(e => e.from === p && e.type === 'request')
+    );
+    const availableResources = resourceIds.filter(r => 
+      edges.some(e => e.to === r && e.type === 'request')
+    );
+    
+    if (availableProcesses.length >= 2 && availableResources.length >= 2) {
+      const p1 = availableProcesses[0];
+      const p2 = availableProcesses[1];
+      const r1 = availableResources[0];
+      const r2 = availableResources[1];
+      
+      // Create a simple 4-node cycle: P1 -> R1 -> P2 -> R2 -> P1
+      // Remove conflicting edges first
+      const conflictingEdges = edges.filter(e => 
+        (e.from === r1 && e.type === 'allocation') ||
+        (e.from === r2 && e.type === 'allocation') ||
+        (e.from === p2 && e.to === r2 && e.type === 'request') ||
+        (e.from === p1 && e.to === r1 && e.type === 'request')
+      );
+      
+      // Remove conflicting edges
+      conflictingEdges.forEach(conflictEdge => {
+        const index = edges.findIndex(e => 
+          e.from === conflictEdge.from && e.to === conflictEdge.to && e.type === conflictEdge.type
+        );
+        if (index !== -1) edges.splice(index, 1);
+      });
+      
+      // Add cycle edges
+      edges.push({ from: p1, to: r1, type: 'request' });
+      edges.push({ from: r1, to: p2, type: 'allocation' });
+      edges.push({ from: p2, to: r2, type: 'request' });
+      edges.push({ from: r2, to: p1, type: 'allocation' });
+    }
+    
+    // Recalculate cycles
+    cycles = findAllCycles(nodes, edges);
+  }
   
   return {
     nodes,
