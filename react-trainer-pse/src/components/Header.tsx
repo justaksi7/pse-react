@@ -17,7 +17,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, onNewTask, elapsedTime }) => {
   const markdown = useFetchMarkdown(showExplanation);
 
   return (
-    <Card className="w-full mb-6 shadow-md">
+    <Card className="w-full mb-6 shadow-md bg-muted">
       <CardContent className="p-4">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <a href="/" className="text-2xl font-bold tracking-tight text-primary hover:underline">
@@ -27,16 +27,16 @@ const Header: React.FC<HeaderProps> = ({ onReset, onNewTask, elapsedTime }) => {
             <span className="text-muted-foreground font-mono">
               Time: <Timer onTick={() => {}} startValue={elapsedTime} />
             </span>
-            <Button variant="secondary" onClick={onReset}>
+            <Button variant="default" onClick={onReset}>
               Reset Task
             </Button>
             <Button
-              variant="outline"
+              variant="default"
               onClick={() => setShowExplanation((prev) => !prev)}
             >
               {showExplanation ? "Hide explanation" : "Show explanation"}
             </Button>
-            <Button onClick={onNewTask}>New Task</Button>
+            <Button variant="default" onClick={onNewTask}>New Task</Button>
           </div>
         </div>
         {showExplanation && (

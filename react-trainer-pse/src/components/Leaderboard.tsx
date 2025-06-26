@@ -26,8 +26,7 @@ export const Leaderboard = ({
     }, [reloadTrigger, table]);
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen">
-            <Card className="w-full max-w-2xl shadow-lg">
+            <Card className="w-full max-w-3xl mx-auto shadow-lg bg-white my-4">
                 <CardHeader>
                     <CardTitle className="text-3xl text-center">Leaderboard</CardTitle>
                 </CardHeader>
@@ -35,7 +34,7 @@ export const Leaderboard = ({
                     <div className="overflow-x-auto">
                         <table className="min-w-full bg-background border border-border rounded-md">
                             <thead>
-                                <tr className="bg-muted">
+                                <tr className="bg-white">
                                     <th className="py-2 px-4 border-b text-left">Rank</th>
                                     <th className="py-2 px-4 border-b text-left">Name</th>
                                     <th className="py-2 px-4 border-b text-left">Score</th>
@@ -56,6 +55,5 @@ export const Leaderboard = ({
                     </div>
                 </CardContent>
             </Card>
-        </div>
     );
 }

@@ -12,10 +12,12 @@ interface MainLayoutProps {
 
 export const MainLayout = ({ children, headerProps }: MainLayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <div className="min-h-screen flex flex-col bg-background text-foreground bg-muted">
       <Header {...headerProps} />
-      <main className="flex-col p-4">{children}</main>
-      <footer className="p-4 text-center text-sm text-muted font-bold">
+      <main className="flex-col">
+        {children}
+      </main>
+      <footer className="text-center text-sm text-black font-bold">
         © 2025 PSE-React-Trainer. Alle Rechte vorbehalten.
       </footer>
     </div>

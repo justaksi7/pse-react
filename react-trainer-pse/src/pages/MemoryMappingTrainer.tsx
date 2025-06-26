@@ -3,8 +3,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
 import { MainLayout } from "../layouts/MainLayout";
 import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../utils/memoryMappingAlgorithm";
-import "../assets/styles/MemoryMappingTrainer.css";
 import { Leaderboard } from "../components/Leaderboard";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 export default function MemoryMappingTrainer() {
   const { token } = useParams();
@@ -37,7 +40,7 @@ export default function MemoryMappingTrainer() {
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}\:${secs.toString().padStart(2, "0")}`;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
   // Initialize task
@@ -56,7 +59,6 @@ export default function MemoryMappingTrainer() {
     }
     setStartTime(Date.now());
   }, [token]);
-
 
   const generateNewTask = useCallback(() => {
     setShowSuccessModal(false);
@@ -152,94 +154,144 @@ export default function MemoryMappingTrainer() {
         elapsedTime,
       }}
     >
-      <div className="page-header mb-4">
-        <h1 className="text-2xl font-bold">Memory Mapping Trainer</h1>
-        <p className="mt-2">Ordne die virtuellen Adressen den physischen Page-Frames korrekt zu.</p>
-      </div>
-      <div className="memory-mapping">
-        <div className="task-info">
-          <p>Page Size: {task.pageSize}</p>
-          <p>Frame Count: {task.frameCount}</p>
-        </div>
-        <table>
-          <thead>
-            <tr><th>Virtual Address</th><th>Frame Mapping</th></tr>
-          </thead>
-          <tbody>
-            {task.virtualAddresses.map((addr, i) => (
-              <tr key={i}>
-                <td>{addr}</td>
-                <td>
-                  <input
-                    type="number"
-                    value={userMappings[i]}
-                    onChange={e => handleInputChange(i, parseInt(e.target.value) || 0)}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <button onClick={handleSubmit}>Check Mappings</button>
-        {!showSuccessModal && feedback.message && <div className={`feedback ${feedback.isCorrect ? "correct" : "wrong"}`}>{feedback.message}</div>}
-        <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-          <h2>Task Solved!</h2>
-          <p>{successMessage}</p>
-          <p>Time needed: {timeNeeded}</p>
-          {score !== null && <p>Punkte: {score}</p>}
-          <div className="token-container">
-            <button onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</button>
-            <pre>{btoa(JSON.stringify(task))}</pre>
+      <Card className="w-full max-w-3xl mx-auto bg-white">
+        <CardHeader>
+          <CardTitle>Memory Mapping Trainer</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-2">Ordne die virtuellen Adressen den physischen Page-Frames korrekt zu.</p>
+          <div className="flex gap-8 mb-4">
+            <div>
+              <span className="font-semibold">Page Size:</span> {task.pageSize}
+            </div>
+            <div>
+              <span className="font-semibold">Frame Count:</span> {task.frameCount}
+            </div>
           </div>
-          <div className="modal-actions">
-            <button onClick={() => { setShowSuccessModal(false); resetTask(); }}>Restart</button>
-            <button onClick={() => { setShowSuccessModal(false); generateNewTask(); }}>New Task</button>
-            <button className="save-score-button" onClick={() => {
-              setShowSuccessModal(false);
-              setShowSaveScoreModal(true);
-              // Save score logic here
-            }}>
-              💾 Save Score
-            </button>
+          <Separator className="mb-4" />
+          <div className="overflow-x-auto">
+            <table className="min-w-full border rounded-md mb-4">
+              <thead>
+                <tr className="bg-muted">
+                  <th className="py-2 px-4 border-b text-left">Virtual Address</th>
+                  <th className="py-2 px-4 border-b text-left">Frame Mapping</th>
+                </tr>
+              </thead>
+              <tbody>
+                {task.virtualAddresses.map((addr, i) => (
+                  <tr key={i}>
+                    <td className="py-2 px-4 border-b">{addr}</td>
+                    <td className="py-2 px-4 border-b">
+                      <Input
+                        type="number"
+                        value={userMappings[i]}
+                        min={0}
+                        max={task.frameCount - 1}
+                        onChange={e => handleInputChange(i, parseInt(e.target.value) || 0)}
+                        className="w-24"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </Modal>
-        <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
-          <h2>Save Score</h2>
-          <p>Enter your name to save your score:</p>
-          <input
-            type="text"
-            placeholder="Your Name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-          />
-          <button onClick={() => {
-            if (name.trim() === "") {
-              alert("Please enter a valid name.");
-              return;
-            }
-            if (score === null) {
-              alert("Score is not available.");
-              return;
-            }
-            const scoreData = {
-              name,
-              points: score,
-            };
-            handleSaveScore(scoreData);
-            setShowSaveScoreModal(false);
-          }}>Save</button>
-          <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
-        </Modal>
-        <Modal isOpen={showWarningModal} onClose={() => { setShowWarningModal(false); generateNewTask(); }}>
-          <h2>Invalid Token</h2>
-          <p>The provided token is not valid. A new one will be generated.</p>
-          <button onClick={() => { setShowWarningModal(false); generateNewTask(); }}>OK</button>
-        </Modal>
-        <div className="leaderboard">
-          <h2>Leaderboard</h2>
-          <Leaderboard reloadTrigger={reload} table="memory" />
-        </div>
-      </div>
+          <Button className="mb-2" onClick={handleSubmit}>Check Mappings</Button>
+          {!showSuccessModal && feedback.message && (
+            <div className={`mt-2 p-2 rounded ${feedback.isCorrect ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+              {feedback.message}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+        <Card className="max-w-md mx-auto">
+          <CardHeader>
+            <CardTitle>Task Solved!</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>{successMessage}</p>
+            <p>Time needed: {timeNeeded}</p>
+            {score !== null && <p>Punkte: {score}</p>}
+            <Separator className="my-2" />
+            <div className="flex flex-col gap-2">
+              <Button variant="default" onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</Button>
+                <textarea
+                className="bg-muted p-2 rounded text-xs w-full"
+                rows={3}
+                readOnly
+                value={btoa(JSON.stringify(task))}
+                />
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button variant="default" onClick={() => { setShowSuccessModal(false); resetTask(); }}>Restart</Button>
+              <Button variant="default" onClick={() => { setShowSuccessModal(false); generateNewTask(); }}>New Task</Button>
+              <Button variant="outline" onClick={() => {
+                setShowSuccessModal(false);
+                setShowSaveScoreModal(true);
+              }}>
+                💾 Save Score
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </Modal>
+
+      <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
+        <Card className="max-w-md mx-auto">
+          <CardHeader>
+            <CardTitle>Save Score</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-2">Enter your name to save your score:</p>
+            <Input
+              type="text"
+              placeholder="Your Name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="mb-2"
+            />
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  if (name.trim() === "") {
+                    alert("Please enter a valid name.");
+                    return;
+                  }
+                  if (score === null) {
+                    alert("Score is not available.");
+                    return;
+                  }
+                  const scoreData = {
+                    name,
+                    points: score,
+                  };
+                  handleSaveScore(scoreData);
+                  setShowSaveScoreModal(false);
+                }}
+              >
+                Save
+              </Button>
+              <Button variant="outline" onClick={() => setShowSaveScoreModal(false)}>Cancel</Button>
+            </div>
+          </CardContent>
+        </Card>
+      </Modal>
+
+      <Modal isOpen={showWarningModal} onClose={() => { setShowWarningModal(false); generateNewTask(); }}>
+        <Card className="max-w-md mx-auto">
+          <CardHeader>
+            <CardTitle>Invalid Token</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>The provided token is not valid. A new one will be generated.</p>
+            <Button onClick={() => { setShowWarningModal(false); generateNewTask(); }}>OK</Button>
+          </CardContent>
+        </Card>
+      </Modal>
+
+      <Leaderboard reloadTrigger={reload} table="memory" />
     </MainLayout>
   );
 }
