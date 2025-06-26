@@ -10,12 +10,10 @@ interface Props {
 
 export default function MarkdownViewer({ markdown }: Props) {
   return (
-    <div className="prose prose-lg max-w-none dark:prose-invert markdown-content">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
         children={markdown}
-      />
-    </div>
+   />
   );
 }
