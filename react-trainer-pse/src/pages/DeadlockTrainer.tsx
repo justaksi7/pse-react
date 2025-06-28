@@ -14,6 +14,8 @@ import {
   normalizeCycle,
   areAllCyclesFound
 } from "../utils/deadlockAlgorithm";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Separator } from "../components/ui/separator";
 
 import "../assets/styles/DeadlockTrainer.css";
 import "../assets/styles/Modal.css";
@@ -424,7 +426,14 @@ export default function DeadlockTrainer() {
         elapsedTime: 0
       }}>
         <div className="deadlock-container">
-          <div>Loading...</div>
+          <Card className="w-full max-w-2xl mx-auto">
+            <CardContent className="flex items-center justify-center p-8">
+              <div className="text-center space-y-2">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                <p className="text-muted-foreground">Loading deadlock detection task...</p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </MainLayout>
     );
@@ -437,77 +446,156 @@ export default function DeadlockTrainer() {
       elapsedTime: elapsedTime
     }}>
       <div className="deadlock-container">
-        <div className="deadlock-header">
-          <h1 className="deadlock-title">Deadlock Detection</h1>
-          <h2 className="deadlock-subtitle">Cycle Finding Exercise</h2>
-         </div>
+        <Card className="w-full max-w-7xl mx-auto">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl font-bold">Deadlock Detection</CardTitle>
+            <p className="text-xl text-muted-foreground">Cycle Finding Exercise</p>
+          </CardHeader>
+          
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Graph Section */}
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-lg">Resource Allocation Graph</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="graph-container">
+                    {renderGraph()}
+                  </div>
+                </CardContent>
+              </Card>
 
-        <div className="deadlock-main">
-          <div className="graph-container">
-            {renderGraph()}
-          </div>
+              {/* Status and Controls Section */}
+              <div className="space-y-4">
+                {/* Visited Path */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Current Path</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="visited-nodes">
+                      {state.visitedNodes.length === 0 ? (
+                        <span className="text-muted-foreground text-sm">No path selected</span>
+                      ) : (
+                        state.visitedNodes.map((nodeId, index) => (
+                          <span
+                            key={`${nodeId}-${index}`}
+                            className={`visited-node ${state.currentNode === nodeId ? 'current' : ''}`}
+                          >
+                            {nodeId}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
 
-          <div className="info-panel">
-            <div className="visited-list">
-              <h3>Visited List (L)</h3>
-              <div className="visited-nodes">
-                {state.visitedNodes.map((nodeId, index) => (
-                  <span 
-                    key={`${nodeId}-${index}`}
-                    className={`visited-node ${nodeId === state.currentNode ? 'current' : ''}`}
-                  >
-                    {nodeId}
-                  </span>
-                ))}
-                {state.visitedNodes.length === 0 && (
-                  <span style={{ color: '#666', fontStyle: 'italic' }}>No nodes visited yet</span>
+                {/* Status Panel */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Status</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="status-item">
+                      <span className="text-sm font-medium">Cycles Found:</span>
+                      <span className="text-sm font-bold">{foundCyclesCount}/{totalCycles}</span>
+                    </div>
+                    <div className="status-item">
+                      <span className="text-sm font-medium">Total Clicks:</span>
+                      <span className="text-sm">{totalClicks}</span>
+                    </div>
+                    <div className="status-item">
+                      <span className="text-sm font-medium">Time:</span>
+                      <span className="text-sm timer">{formatTime(elapsedTime)}</span>
+                    </div>
+                    <div className="status-item">
+                      <span className="text-sm font-medium">Current Node:</span>
+                      <span className="text-sm">{state.currentNode || 'None'}</span>
+                    </div>
+                    {score !== null && (
+                      <div className="status-item">
+                        <span className="text-sm font-medium">Score:</span>
+                        <span className="text-sm font-bold text-green-600">{score}</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Feedback */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Feedback</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className={`feedback ${feedback.isCorrect ? 'success' : 'error'}`}>
+                      <p className="feedback-message text-sm">
+                        {feedback.message || "Click on any node to start the cycle detection algorithm."}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Found Cycles */}
+                {state.foundCycles.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-sm">Found Cycles</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {state.foundCycles.map((cycle, index) => (
+                          <div key={index} className="text-xs bg-green-100 border border-green-300 rounded px-2 py-1">
+                            <span className="font-medium text-green-800">
+                              Cycle {index + 1}: {cycle.slice(0, -1).join(' → ')} → {cycle[0]}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
               </div>
             </div>
 
-            <div className="status-panel">
-              <div className="status-item">
-                <span>Total Clicks:</span>
-                <span>{totalClicks}</span>
-              </div>
-              <div className="status-item">
-                <span>Cycles Found:</span>
-                <span>{state.foundCycles.length} / {task.cycles.length}</span>
-              </div>
+            <Separator />
 
-              <div className="status-item">
-                <span>Current Node:</span>
-                <span>{state.currentNode || 'None'}</span>
-              </div>
-            </div>
-
-            <div className={`feedback ${feedback.isCorrect ? 'success' : 'error'}`}>
-              <p className="feedback-message">{feedback.message}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="legend">
-          <h3>Legend</h3>
-          <div className="legend-items">
-            <div className="legend-item">
-              <div className="legend-symbol process"></div>
-              <span>Process (P)</span>
-            </div>
-            <div className="legend-item">
-              <div className="legend-symbol resource"></div>
-              <span>Resource (R)</span>
-            </div>
-            <div className="legend-item">
-              <div className="legend-line request"></div>
-              <span>Request Edge (P→R)</span>
-            </div>
-            <div className="legend-item">
-              <div className="legend-line allocation"></div>
-              <span>Allocation Edge (R→P)</span>
-            </div>
-          </div>
-        </div>
+            {/* Legend */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Legend</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="legend-items">
+                  <div className="legend-item">
+                    <div className="legend-symbol process"></div>
+                    <span>Process (P)</span>
+                  </div>
+                  <div className="legend-item">
+                    <div className="legend-symbol resource"></div>
+                    <span>Resource (R)</span>
+                  </div>
+                  <div className="legend-item">
+                    <div className="legend-line allocation"></div>
+                    <span>Allocation Edge (R→P)</span>
+                  </div>
+                  <div className="legend-item">
+                    <div className="legend-line request"></div>
+                    <span>Request Edge (P→R)</span>
+                  </div>
+                  <div className="legend-item">
+                    <div className="w-5 h-5 bg-yellow-300 border-2 border-yellow-500 rounded-full"></div>
+                    <span>Visited Node</span>
+                  </div>
+                  <div className="legend-item">
+                    <div className="w-5 h-5 bg-orange-500 border-2 border-red-600 rounded-full"></div>
+                    <span>Current Node</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </CardContent>
+        </Card>
 
         {/* Success Modal */}
         {showSuccessModal && (
