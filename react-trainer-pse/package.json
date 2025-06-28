@@ -12,6 +12,7 @@
     "db:migrate": "drizzle-kit migrate --config=src/config/drizzle.config.ts"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-separator": "^1.1.7",
     "@radix-ui/react-slot": "^1.2.3",
     "@tailwindcss/vite": "^4.1.11",

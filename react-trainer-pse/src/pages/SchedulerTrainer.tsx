@@ -9,7 +9,8 @@ import {
 } from "../utils/schedulerAlgorithm";
 import { MainLayout } from "../layouts/MainLayout";
 import "../assets/styles/SchedulerTrainer.css";
-import Modal from "../components/Modal"; 
+import Modal from "../components/Modal";
+import { SuccessModal } from "../components/SuccessModal"; 
 import { Leaderboard } from "../components/Leaderboard"; // <-- Import ergänzt
 import "../assets/styles/Modal.css"
 
@@ -31,17 +32,14 @@ export default function SchedulerTrainer() {
   const [timerActive, setTimerActive] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>("");
 
-  // Neue States für die Modals und Variablen aus deinem JSX
+  // Modal states and variables
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
 
   const [successMessage, setSuccessMessage] = useState("Gut gemacht!");
   const [timeNeeded, setTimeNeeded] = useState(formatTime(elapsedTime));
   const [score, setScore] = useState<number | null>(null);
   const [attempts, setAttempts] = useState<number>(0);
-  const [copied, setCopied] = useState(false);
-  const [name, setName] = useState("");
 
   // Beispiel für aktuellen Task (hier der letzte Task in userOrder als Demo)
   const task = tasks.find(t => t.id === userOrder[userOrder.length - 1]) || tasks[0] || null;
@@ -104,7 +102,7 @@ export default function SchedulerTrainer() {
   };
 
   // Beispiel für score speichern
-  const handleSaveScore = (scoreData: {name: string; points: number}) => {
+  const handleSaveScore = async (scoreData: {name: string; points: number}) => {
     // Hier Logik, z.B. API-Call oder localStorage
     console.log("Score gespeichert:", scoreData);
     setReload(prev => !prev); // leaderboard neu laden
@@ -142,16 +140,6 @@ export default function SchedulerTrainer() {
       navigate(`/scheduler/${newToken}`, { replace: true });
     }
   };
-
-  const copyToken = () => {
-    const payload = { tasks, userOrder, elapsedTime };
-    const token = btoa(JSON.stringify(payload));
-    navigator.clipboard.writeText(token);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
- 
 
   return (
     <MainLayout headerProps={{ 
@@ -204,71 +192,18 @@ export default function SchedulerTrainer() {
 
         {userOrder.length === tasks.length && (
           <>
-            <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-              <h2 className="modal-title">🎉 Task Solved!</h2>
-              <p className="modal-text">{successMessage}</p>
-              <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
-              {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
-
-              <div className="token-container">
-                <button
-                  className="copy-button"
-                  onClick={copyToken}
-                >
-                  {copied ? "✅ Copied!" : "📋 Copy Token"}
-                </button>
-                <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
-              </div>
-
-              <div className="modal-actions">
-                <button className="restart-button" onClick={() => {
-                  setShowSuccessModal(false);
-                  resetTask();
-                }}>
-                  🔁 Restart
-                </button>
-                <button className="new-task-button" onClick={() => {
-                  setShowSuccessModal(false);
-                  generateNewTask();
-                }}>
-                  ➕ New Task
-                </button>
-                <button className="save-score-button" onClick={() => {
-                  setShowSuccessModal(false);
-                  setShowSaveScoreModal(true);
-                }}>
-                  💾 Save Score
-                </button>
-              </div>
-            </Modal>
-
-            <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
-              <h2>Save Score</h2>
-              <p>Enter your name to save your score:</p>
-              <input
-                type="text"
-                placeholder="Your Name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-              />
-              <button onClick={() => {
-                if (name.trim() === "") {
-                  alert("Please enter a valid name.");
-                  return;
-                }
-                if (score === null) {
-                  alert("Score is not available.");
-                  return;
-                }
-                const scoreData = {
-                  name,
-                  points: score,
-                };
-                handleSaveScore(scoreData);
-                setShowSaveScoreModal(false);
-              }}>Save</button>
-              <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
-            </Modal>
+            <SuccessModal
+              isOpen={showSuccessModal}
+              onClose={() => setShowSuccessModal(false)}
+              onReset={resetTask}
+              onNewTask={generateNewTask}
+              successMessage={successMessage}
+              timeNeeded={timeNeeded}
+              score={score}
+              taskToken={task ? btoa(JSON.stringify(task)) : undefined}
+              onSaveScore={handleSaveScore}
+              showTokenShare={true}
+            />
 
             <Modal isOpen={showWarningModal} onClose={() => {
               setShowWarningModal(false);

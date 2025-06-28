@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
 import { Leaderboard } from "../components/Leaderboard";
+import { SuccessModal } from "../components/SuccessModal";
 import {
   generateDeadlockTask,
   DeadlockTask,
@@ -39,7 +40,6 @@ export default function DeadlockTrainer() {
   const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
-  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -47,9 +47,7 @@ export default function DeadlockTrainer() {
   const [totalClicks, setTotalClicks] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
-  const [name, setName] = useState("");
   const [showCycleAnimation, setShowCycleAnimation] = useState<string[]>([]);
-  const [copied, setCopied] = useState(false);
  
 
   useEffect(() => {
@@ -640,80 +638,18 @@ export default function DeadlockTrainer() {
         </Card>
 
         {/* Success Modal */}
-        {showSuccessModal && (
-          <Modal
-            isOpen={showSuccessModal}
-            onClose={() => setShowSuccessModal(false)}
-          >
-            <h2 className="modal-title">🎉 Task Solved!</h2>
-            <p className="modal-text">{successMessage}</p>
-            <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
-            {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
-            <div className="token-container">
-              <button
-                className="copy-button"
-                onClick={() => {
-                  navigator.clipboard.writeText(btoa(JSON.stringify(task)));
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                }}
-              >
-                {copied ? "✅ Copied!" : "📋 Copy Token"}
-              </button>
-              <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
-            </div>
-            <div className="modal-actions">
-              <button className="restart-button" onClick={() => {
-                setShowSuccessModal(false);
-                resetTask();
-              }}>
-                🔁 Restart
-              </button>
-              <button className="new-task-button" onClick={() => {
-                setShowSuccessModal(false);
-                generateNewTask();
-              }}>
-                ➕ New Task
-              </button>
-              <button className="save-score-button" onClick={() => {
-                setShowSuccessModal(false);
-                setShowSaveScoreModal(true);
-              }}>
-                💾 Save Score
-              </button>
-            </div>
-          </Modal>
-        )}
-
-        {/* Save Score Modal */}
-        {showSaveScoreModal && (
-          <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
-            <h2>Save Score</h2>
-            <p>Enter your name to save your score:</p>
-            <input
-              type="text"
-              placeholder="Your Name"
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-            <button onClick={() => {
-              if (name.trim() === "") {
-                alert("Please enter a valid name.");
-                return;
-              }
-              if (score === null) {
-                alert("Score is not available.");
-                return;
-              }
-              const scoreData = { name, points: score };
-              handleSaveScore(scoreData);
-              setShowSaveScoreModal(false);
-            }}>
-              Save
-            </button>
-            <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
-          </Modal>
-        )}
+        <SuccessModal
+          isOpen={showSuccessModal}
+          onClose={() => setShowSuccessModal(false)}
+          onReset={resetTask}
+          onNewTask={generateNewTask}
+          successMessage={successMessage}
+          timeNeeded={timeNeeded}
+          score={score}
+          taskToken={task ? btoa(JSON.stringify(task)) : undefined}
+          onSaveScore={handleSaveScore}
+          showTokenShare={true}
+        />
 
         {/* Warning Modal */}
         {showWarningModal && (
