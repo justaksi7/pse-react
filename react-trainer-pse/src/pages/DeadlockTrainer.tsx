@@ -15,7 +15,6 @@ import {
   areAllCyclesFound
 } from "../utils/deadlockAlgorithm";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Separator } from "../components/ui/separator";
 
 import "../assets/styles/DeadlockTrainer.css";
 import "../assets/styles/Modal.css";
@@ -506,10 +505,6 @@ export default function DeadlockTrainer() {
                       <span className="text-sm">{totalClicks}</span>
                     </div>
                     <div className="status-item">
-                      <span className="text-sm font-medium">Time:</span>
-                      <span className="text-sm timer">{formatTime(elapsedTime)}</span>
-                    </div>
-                    <div className="status-item">
                       <span className="text-sm font-medium">Current Node:</span>
                       <span className="text-sm">{state.currentNode || 'None'}</span>
                     </div>
@@ -527,12 +522,10 @@ export default function DeadlockTrainer() {
                   <CardHeader>
                     <CardTitle className="text-sm">Feedback</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className={`feedback ${feedback.isCorrect ? 'success' : 'error'}`}>
-                      <p className="feedback-message text-sm">
-                        {feedback.message || "Click on any node to start the cycle detection algorithm."}
-                      </p>
-                    </div>
+                  <CardContent className={`${feedback.isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border rounded-md p-3`}>
+                    <p className={`text-sm m-0 ${feedback.isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                      {feedback.message || "Click on any node to start the cycle detection algorithm."}
+                    </p>
                   </CardContent>
                 </Card>
 
@@ -555,45 +548,43 @@ export default function DeadlockTrainer() {
                     </CardContent>
                   </Card>
                 )}
+
+                {/* Legend */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Legend</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="legend-symbol process"></div>
+                        <span>Process (P)</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="legend-symbol resource"></div>
+                        <span>Resource (R)</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="legend-line allocation"></div>
+                        <span>Allocation</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="legend-line request"></div>
+                        <span>Request</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="w-4 h-4 bg-yellow-300 border-2 border-yellow-500 rounded-full"></div>
+                        <span>Visited</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="w-4 h-4 bg-orange-500 border-2 border-red-600 rounded-full"></div>
+                        <span>Current</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </div>
-
-            <Separator />
-
-            {/* Legend */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Legend</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="legend-items">
-                  <div className="legend-item">
-                    <div className="legend-symbol process"></div>
-                    <span>Process (P)</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="legend-symbol resource"></div>
-                    <span>Resource (R)</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="legend-line allocation"></div>
-                    <span>Allocation Edge (R→P)</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="legend-line request"></div>
-                    <span>Request Edge (P→R)</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="w-5 h-5 bg-yellow-300 border-2 border-yellow-500 rounded-full"></div>
-                    <span>Visited Node</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="w-5 h-5 bg-orange-500 border-2 border-red-600 rounded-full"></div>
-                    <span>Current Node</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </CardContent>
         </Card>
 
