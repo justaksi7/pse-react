@@ -101,11 +101,27 @@ export default function SchedulerTrainer() {
     setSuccessMessage("Gut gemacht!");
   };
 
-  // Beispiel für score speichern
-  const handleSaveScore = async (scoreData: {name: string; points: number}) => {
-    // Hier Logik, z.B. API-Call oder localStorage
-    console.log("Score gespeichert:", scoreData);
-    setReload(prev => !prev); // leaderboard neu laden
+  // Score über API speichern
+  const handleSaveScore = async (scoreData: {name: string; points: number}): Promise<void> => {
+    try {
+      const response = await fetch("http://localhost:3001/leaderboard/scheduler", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(scoreData),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Error saving score");
+      }
+      
+      setReload(prev => !prev); // leaderboard neu laden
+      return Promise.resolve();
+    } catch (error) {
+      console.error("Fehler beim Speichern des Scores:", error);
+      return Promise.reject(error);
+    }
   };
 
   const selectTask = (taskId: string) => {
@@ -191,37 +207,35 @@ export default function SchedulerTrainer() {
         )}
 
         {userOrder.length === tasks.length && (
-          <>
-            <SuccessModal
-              isOpen={showSuccessModal}
-              onClose={() => setShowSuccessModal(false)}
-              onReset={resetTask}
-              onNewTask={generateNewTask}
-              successMessage={successMessage}
-              timeNeeded={timeNeeded}
-              score={score}
-              taskToken={task ? btoa(JSON.stringify(task)) : undefined}
-              onSaveScore={handleSaveScore}
-              showTokenShare={true}
-            />
-
-            <Modal isOpen={showWarningModal} onClose={() => {
-              setShowWarningModal(false);
-              generateNewTask();
-            }}>
-              <h2>Invalid Token</h2>
-              <p>The provided token is not valid. A new one will be generated.</p>
-              <button onClick={() => {
-                setShowWarningModal(false);
-                generateNewTask();
-              }}>OK</button>
-            </Modal>
-
-            <div className="leaderboard">
-              <Leaderboard reloadTrigger={reload} table="scheduler" />
-            </div>
-          </>
+          <SuccessModal
+            isOpen={showSuccessModal}
+            onClose={() => setShowSuccessModal(false)}
+            onReset={resetTask}
+            onNewTask={generateNewTask}
+            successMessage={successMessage}
+            timeNeeded={timeNeeded}
+            score={score}
+            taskToken={task ? btoa(JSON.stringify(task)) : undefined}
+            onSaveScore={handleSaveScore}
+            showTokenShare={true}
+          />
         )}
+
+        <Modal isOpen={showWarningModal} onClose={() => {
+          setShowWarningModal(false);
+          generateNewTask();
+        }}>
+          <h2>Invalid Token</h2>
+          <p>The provided token is not valid. A new one will be generated.</p>
+          <button onClick={() => {
+            setShowWarningModal(false);
+            generateNewTask();
+          }}>OK</button>
+        </Modal>
+
+        <div className="leaderboard">
+          <Leaderboard reloadTrigger={reload} table="scheduler" />
+        </div>
       </div>
     </MainLayout>
   );
