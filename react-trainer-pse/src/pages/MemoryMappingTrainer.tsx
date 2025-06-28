@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import Modal from "../components/Modal";
 import { MainLayout } from "../layouts/MainLayout";
 import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../utils/memoryMappingAlgorithm";
 import { Leaderboard } from "../components/Leaderboard";
@@ -8,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { SuccessModal } from "../components/SuccessModal";
 
 export default function MemoryMappingTrainer() {
   const { token } = useParams();
@@ -17,7 +17,6 @@ export default function MemoryMappingTrainer() {
   const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
-  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -25,7 +24,6 @@ export default function MemoryMappingTrainer() {
   const [attempts, setAttempts] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
-  const [name, setName] = useState("");
 
   // update elapsed time every second
   useEffect(() => {
@@ -139,8 +137,10 @@ export default function MemoryMappingTrainer() {
       });
       if (!response.ok) throw new Error("Error saving score");
       setReload(prev => prev + 1);
+      return Promise.resolve();
     } catch (error) {
       console.error(error);
+      return Promise.reject(error);
     }
   };
 
@@ -205,91 +205,33 @@ export default function MemoryMappingTrainer() {
         </CardContent>
       </Card>
 
-      <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-        <Card className="max-w-md mx-auto">
-          <CardHeader>
-            <CardTitle>Task Solved!</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p>{successMessage}</p>
-            <p>Time needed: {timeNeeded}</p>
-            {score !== null && <p>Punkte: {score}</p>}
-            <Separator className="my-2" />
-            <div className="flex flex-col gap-2">
-              <Button variant="default" onClick={() => navigator.clipboard.writeText(btoa(JSON.stringify(task)))}>Copy Token</Button>
-                <textarea
-                className="bg-muted p-2 rounded text-xs w-full"
-                rows={3}
-                readOnly
-                value={btoa(JSON.stringify(task))}
-                />
-            </div>
-            <div className="flex gap-2 mt-4">
-              <Button variant="default" onClick={() => { setShowSuccessModal(false); resetTask(); }}>Restart</Button>
-              <Button variant="default" onClick={() => { setShowSuccessModal(false); generateNewTask(); }}>New Task</Button>
-              <Button variant="outline" onClick={() => {
-                setShowSuccessModal(false);
-                setShowSaveScoreModal(true);
-              }}>
-                💾 Save Score
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </Modal>
+      <SuccessModal
+        isOpen={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        successMessage={successMessage}
+        timeNeeded={timeNeeded}
+        score={score}
+        taskToken={task ? btoa(JSON.stringify(task)) : ""}
+        onSaveScore={handleSaveScore}
+        onReset={() => {
+          setShowSuccessModal(false);
+          resetTask();
+        }}
+        onNewTask={() => {
+          setShowSuccessModal(false);
+          generateNewTask();
+        }}
+        showTokenShare={true}
+      />
 
-      <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
-        <Card className="max-w-md mx-auto">
-          <CardHeader>
-            <CardTitle>Save Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="mb-2">Enter your name to save your score:</p>
-            <Input
-              type="text"
-              placeholder="Your Name"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              className="mb-2"
-            />
-            <div className="flex gap-2">
-              <Button
-                onClick={() => {
-                  if (name.trim() === "") {
-                    alert("Please enter a valid name.");
-                    return;
-                  }
-                  if (score === null) {
-                    alert("Score is not available.");
-                    return;
-                  }
-                  const scoreData = {
-                    name,
-                    points: score,
-                  };
-                  handleSaveScore(scoreData);
-                  setShowSaveScoreModal(false);
-                }}
-              >
-                Save
-              </Button>
-              <Button variant="outline" onClick={() => setShowSaveScoreModal(false)}>Cancel</Button>
-            </div>
-          </CardContent>
-        </Card>
-      </Modal>
-
-      <Modal isOpen={showWarningModal} onClose={() => { setShowWarningModal(false); generateNewTask(); }}>
-        <Card className="max-w-md mx-auto">
-          <CardHeader>
-            <CardTitle>Invalid Token</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p>The provided token is not valid. A new one will be generated.</p>
-            <Button onClick={() => { setShowWarningModal(false); generateNewTask(); }}>OK</Button>
-          </CardContent>
-        </Card>
-      </Modal>
+      {showWarningModal && (
+        <>
+          {alert("The provided token is not valid. A new one will be generated.")}
+          {setShowWarningModal(false)}
+          {generateNewTask()}
+          {null}
+        </>
+      )}
 
       <Leaderboard reloadTrigger={reload} table="memory" />
     </MainLayout>
