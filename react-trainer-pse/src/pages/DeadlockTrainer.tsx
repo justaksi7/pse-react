@@ -332,8 +332,22 @@ export default function DeadlockTrainer() {
     const nodeRadius = 25;
     const nodeSize = 50;
 
+    // Calculate dynamic viewBox based on node positions
+    const allX = task.nodes.map(n => n.position.x);
+    const allY = task.nodes.map(n => n.position.y);
+    const minX = Math.min(...allX) - nodeRadius - 20;
+    const maxX = Math.max(...allX) + nodeRadius + 20;
+    const minY = Math.min(...allY) - nodeRadius - 20;
+    const maxY = Math.max(...allY) + nodeRadius + 20;
+    const width = maxX - minX;
+    const height = maxY - minY;
+
     return (
-      <svg className="graph-svg" viewBox="0 0 600 600">
+      <svg 
+        className="graph-svg" 
+        viewBox={`${minX} ${minY} ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+      >
         {/* Render edges first (behind nodes) */}
         {task.edges.map((edge, index) => {
           const fromNode = task.nodes.find(n => n.id === edge.from);

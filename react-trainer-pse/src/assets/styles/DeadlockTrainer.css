@@ -61,14 +61,20 @@
   background: #f9fafb;
   position: relative;
   min-height: 400px;
-  max-height: 500px;
+  height: 60vh;
+  max-height: 700px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .graph-svg {
   width: 100%;
-  height: 500px;
+  height: 100%;
   cursor: pointer;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .info-panel {
@@ -414,17 +420,32 @@
 @media (max-width: 1024px) {
   .deadlock-container .graph-container {
     min-height: 350px;
-    max-height: 400px;
+    height: 50vh;
+    max-height: 500px;
   }
 }
 
 @media (max-width: 768px) {
+  .deadlock-container .graph-container {
+    min-height: 300px;
+    height: 40vh;
+    max-height: 400px;
+  }
+  
   .deadlock-container .legend-items {
     grid-template-columns: 1fr;
   }
   
   .deadlock-container .visited-nodes {
     justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .deadlock-container .graph-container {
+    min-height: 250px;
+    height: 35vh;
+    max-height: 350px;
   }
 }
 
