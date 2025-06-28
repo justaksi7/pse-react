@@ -28,38 +28,60 @@ export interface DeadlockState {
 
 // Generate a random graph with at least one cycle
 export function generateDeadlockTask(): DeadlockTask {
-  // Minimum spacing between nodes for clear edge visibility
-  const MIN_HORIZONTAL_SPACING = 300;
-  const MIN_VERTICAL_SPACING = 175;
-  const processCount = Math.floor(Math.random() * 3) + 3; // 3-5 processes
-  const resourceCount = Math.floor(Math.random() * 3) + 3; // 3-5 resources
+  // Grid configuration: 4 columns x 3 rows for better line visibility
+  const GRID_SIZE = 180; // Distance between grid positions
+  
+  const processCount = Math.floor(Math.random() * 2) + 3; // 3-4 processes
+  const resourceCount = Math.floor(Math.random() * 2) + 3; // 3-4 resources
   
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
   
-  // Create process nodes
-  for (let i = 0; i < processCount; i++) {
-    nodes.push({
-      id: `P${i + 1}`,
-      type: 'process',
-      position: {
-        x: (i % 3) * MIN_HORIZONTAL_SPACING,
-        y: 100 + Math.floor(i / 3) * MIN_VERTICAL_SPACING
-      }
-    });
+  // Define strategic positions in 4x3 grid, leaving some empty for better visibility
+  const gridPositions = [
+    { row: 0, col: 0 }, // Top-left
+    { row: 0, col: 2 }, // Top-middle-right  
+    { row: 0, col: 3 }, // Top-right
+    { row: 1, col: 1 }, // Middle-left-center
+    { row: 1, col: 3 }, // Middle-right
+    { row: 2, col: 0 }, // Bottom-left
+    { row: 2, col: 2 }, // Bottom-middle-right
+    { row: 2, col: 3 }, // Bottom-right
+  ];
+  
+  // Create alternating pattern of processes and resources
+  const nodeTypes: Array<{id: string, type: 'process' | 'resource'}> = [];
+  
+  // Interleave processes and resources for better distribution
+  const maxCount = Math.max(processCount, resourceCount);
+  for (let i = 0; i < maxCount; i++) {
+    if (i < processCount) {
+      nodeTypes.push({id: `P${i + 1}`, type: 'process'});
+    }
+    if (i < resourceCount) {
+      nodeTypes.push({id: `R${i + 1}`, type: 'resource'});
+    }
   }
   
-  // Create resource nodes
-  for (let i = 0; i < resourceCount; i++) {
-    nodes.push({
-      id: `R${i + 1}`,
-      type: 'resource',
-      position: {
-        x: 100 + (i % 3) * MIN_HORIZONTAL_SPACING,
-        y: 350 + Math.floor(i / 3) * MIN_VERTICAL_SPACING
-      }
-    });
-  }
+  // Arrange nodes using strategic positions
+  nodeTypes.forEach((nodeInfo, index) => {
+    if (index < gridPositions.length) {
+      const pos = gridPositions[index];
+      
+      // Add slight randomness to avoid perfect alignment
+      const offsetX = (Math.random() - 0.5) * 20;
+      const offsetY = (Math.random() - 0.5) * 20;
+      
+      nodes.push({
+        id: nodeInfo.id,
+        type: nodeInfo.type,
+        position: {
+          x: pos.col * GRID_SIZE + 120 + offsetX,
+          y: pos.row * GRID_SIZE + 100 + offsetY
+        }
+      });
+    }
+  });
   
   const processIds = Array.from({ length: processCount }, (_, i) => `P${i + 1}`);
   const resourceIds = Array.from({ length: resourceCount }, (_, i) => `R${i + 1}`);

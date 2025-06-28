@@ -372,6 +372,7 @@ export default function DeadlockTrainer() {
           const isHighlighted = state.highlightedEdges.some(e => e.from === edge.from && e.to === edge.to);
           const isCycle = showCycleAnimation.includes(edge.from) && showCycleAnimation.includes(edge.to);
           const edgeClass = `graph-edge ${edge.type} ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`;
+          
           const dx = toNode.position.x - fromNode.position.x;
           const dy = toNode.position.y - fromNode.position.y;
           const length = Math.sqrt(dx * dx + dy * dy);
@@ -381,22 +382,42 @@ export default function DeadlockTrainer() {
           const startY = fromNode.position.y + unitY * nodeRadius;
           const endX = toNode.position.x - unitX * nodeRadius;
           const endY = toNode.position.y - unitY * nodeRadius;
-          // Draw curved edges to avoid crossing nodes
+          
+          // Improved curve calculation to reduce edge crossings
           const midX = (startX + endX) / 2;
           const midY = (startY + endY) / 2;
           const perpX = -unitY;
           const perpY = unitX;
-          const offsetDist = 20;
-          const offsetDir = index % 2 === 0 ? 1 : -1;
+          
+          // Adaptive offset based on edge length and direction
+          const offsetDist = Math.min(40, length * 0.15);
+          
+          // Different offset strategies based on edge type and position
+          let offsetDir = 1;
+          if (edge.type === 'allocation') {
+            offsetDir = -1; // Allocation edges curve opposite direction
+          }
+          
+          // Additional offset based on relative positions to reduce crossings
+          if (Math.abs(dx) > Math.abs(dy)) {
+            // Horizontal edge - curve vertically
+            offsetDir *= (dy > 0 ? 1 : -1);
+          } else {
+            // Vertical edge - curve horizontally  
+            offsetDir *= (dx > 0 ? 1 : -1);
+          }
+          
           const offsetX = perpX * offsetDist * offsetDir;
           const offsetY = perpY * offsetDist * offsetDir;
           const pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
+          
           // Arrow head
           const arrowSize = 14;
           const arrowX1 = endX - arrowSize * unitX + arrowSize * unitY * 0.5;
           const arrowY1 = endY - arrowSize * unitY - arrowSize * unitX * 0.5;
           const arrowX2 = endX - arrowSize * unitX - arrowSize * unitY * 0.5;
           const arrowY2 = endY - arrowSize * unitY + arrowSize * unitX * 0.5;
+          
           return (
             <g key={`edge-${index}`}> 
               <path d={pathD} className={edgeClass} fill="none" />
