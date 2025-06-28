@@ -448,13 +448,17 @@ export function backtrackToNode(
   
   const newVisitedNodes = state.visitedNodes.slice(0, targetIndex + 1);
   const newHighlightedPath = [...newVisitedNodes];
-  const newHighlightedEdges: GraphEdge[] = [];
+  
+  // Preserve existing highlighted edges and only add new ones for the current path
+  const newHighlightedEdges: GraphEdge[] = [...state.highlightedEdges];
+  
+  // Add edges for the current path that aren't already highlighted
   if (taskEdges) {
     for (let i = 0; i < newHighlightedPath.length - 1; i++) {
       const fromNode = newHighlightedPath[i];
       const toNode = newHighlightedPath[i + 1];
       const edge = taskEdges.find(e => e.from === fromNode && e.to === toNode);
-      if (edge) {
+      if (edge && !newHighlightedEdges.some(e => e.from === edge.from && e.to === edge.to)) {
         newHighlightedEdges.push(edge);
       }
     }
