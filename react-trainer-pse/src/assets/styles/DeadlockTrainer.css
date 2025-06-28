@@ -44,19 +44,37 @@
   }
 }
 
-.graph-container {
-  border: 2px solid #ccc;
+/* Card-specific enhancements */
+.deadlock-container .card {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease;
+}
+
+.deadlock-container .card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Graph container adjustments for card layout */
+.deadlock-container .graph-container {
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
-  background: #f9f9f9;
+  background: #f9fafb;
   position: relative;
-  min-height: 500px;
+  min-height: 400px;
+  height: 60vh;
+  max-height: 700px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .graph-svg {
   width: 100%;
-  height: 500px;
+  height: 100%;
   cursor: pointer;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .info-panel {
@@ -82,6 +100,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 40px;
+  align-items: flex-start;
+  align-content: flex-start;
 }
 
 .visited-node {
@@ -110,29 +131,35 @@
 .status-item {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid #f3f4f6;
 }
 
 .status-item:last-child {
-  margin-bottom: 0;
+  border-bottom: none;
 }
 
 .feedback {
   background: white;
   border: 1px solid #ddd;
   border-radius: 8px;
-  padding: 15px;
-  min-height: 60px;
+  padding: 12px;
+  min-height: 50px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
 }
 
 .feedback.success {
-  border-color: #4caf50;
-  background-color: #f1f8e9;
+  border-color: #10b981;
+  background-color: #ecfdf5;
+  color: #065f46;
 }
 
 .feedback.error {
-  border-color: #f44336;
-  background-color: #ffebee;
+  border-color: #ef4444;
+  background-color: #fef2f2;
+  color: #991b1b;
 }
 
 .feedback-message {
@@ -285,6 +312,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.9em;
+  color: #374151;
 }
 
 .legend-symbol {
@@ -386,6 +414,38 @@
   
   .legend-items {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .deadlock-container .graph-container {
+    min-height: 350px;
+    height: 50vh;
+    max-height: 500px;
+  }
+}
+
+@media (max-width: 768px) {
+  .deadlock-container .graph-container {
+    min-height: 300px;
+    height: 40vh;
+    max-height: 400px;
+  }
+  
+  .deadlock-container .legend-items {
+    grid-template-columns: 1fr;
+  }
+  
+  .deadlock-container .visited-nodes {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .deadlock-container .graph-container {
+    min-height: 250px;
+    height: 35vh;
+    max-height: 350px;
   }
 }
 
