@@ -12,8 +12,8 @@ import "../assets/styles/SchedulerTrainer.css";
 import Modal from "../components/Modal";
 import { SuccessModal } from "../components/SuccessModal"; 
 import { Leaderboard } from "../components/Leaderboard"; // <-- Import ergänzt
-import "../assets/styles/Modal.css"
-
+import "../assets/styles/Modal.css";
+import { useLeaderboard } from "../hooks/useLeaderboard";
 
  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -41,11 +41,10 @@ export default function SchedulerTrainer() {
   const [score, setScore] = useState<number | null>(null);
   const [attempts, setAttempts] = useState<number>(0);
 
+  const { leaderboardData, handleSaveScore, reload } = useLeaderboard("scheduler");
+
   // Beispiel für aktuellen Task (hier der letzte Task in userOrder als Demo)
   const task = tasks.find(t => t.id === userOrder[userOrder.length - 1]) || tasks[0] || null;
-
-  // Beispiel für reload Trigger
-  const [reload, setReload] = useState(false);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -99,29 +98,6 @@ export default function SchedulerTrainer() {
     resetTrainer();
     setScore(null);
     setSuccessMessage("Gut gemacht!");
-  };
-
-  // Score über API speichern
-  const handleSaveScore = async (scoreData: {name: string; points: number}): Promise<void> => {
-    try {
-      const response = await fetch("http://localhost:3001/leaderboard/scheduler", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(scoreData),
-      });
-      
-      if (!response.ok) {
-        throw new Error("Error saving score");
-      }
-      
-      setReload(prev => !prev); // leaderboard neu laden
-      return Promise.resolve();
-    } catch (error) {
-      console.error("Fehler beim Speichern des Scores:", error);
-      return Promise.reject(error);
-    }
   };
 
   const selectTask = (taskId: string) => {
@@ -218,6 +194,7 @@ export default function SchedulerTrainer() {
             taskToken={task ? btoa(JSON.stringify(task)) : undefined}
             onSaveScore={handleSaveScore}
             showTokenShare={true}
+            leaderboardData={leaderboardData}
           />
         )}
 

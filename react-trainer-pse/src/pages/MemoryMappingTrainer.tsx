@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { SuccessModal } from "../components/SuccessModal";
+import { useLeaderboard } from "../hooks/useLeaderboard";
 
 export default function MemoryMappingTrainer() {
   const { token } = useParams();
@@ -23,7 +24,8 @@ export default function MemoryMappingTrainer() {
   const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [attempts, setAttempts] = useState(0);
   const [score, setScore] = useState<number | null>(null);
-  const [reload, setReload] = useState(0);
+
+  const { leaderboardData, handleSaveScore, reload: leaderboardReload } = useLeaderboard("memory");
 
   // update elapsed time every second
   useEffect(() => {
@@ -57,6 +59,19 @@ export default function MemoryMappingTrainer() {
     }
     setStartTime(Date.now());
   }, [token]);
+
+  // Handle browser back button to go to homepage
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      event.preventDefault();
+      navigate("/", { replace: true });
+    };
+    window.history.pushState(null, "", window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [navigate]);
 
   const generateNewTask = useCallback(() => {
     setShowSuccessModal(false);
@@ -124,24 +139,6 @@ export default function MemoryMappingTrainer() {
     const calculated = calculateScore(elapsedTime, attempts);
     setScore(calculated);
     setShowSuccessModal(true);
-  };
-
-  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
-    try {
-      const response = await fetch("http://localhost:3001/leaderboard/memory", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(scoreData),
-      });
-      if (!response.ok) throw new Error("Error saving score");
-      setReload(prev => prev + 1);
-      return Promise.resolve();
-    } catch (error) {
-      console.error(error);
-      return Promise.reject(error);
-    }
   };
 
   if (!task) return <div>Loading...</div>;
@@ -212,7 +209,9 @@ export default function MemoryMappingTrainer() {
         timeNeeded={timeNeeded}
         score={score}
         taskToken={task ? btoa(JSON.stringify(task)) : ""}
-        onSaveScore={handleSaveScore}
+        onSaveScore={async (scoreData) => {
+          await handleSaveScore(scoreData);
+        }}
         onReset={() => {
           setShowSuccessModal(false);
           resetTask();
@@ -222,6 +221,7 @@ export default function MemoryMappingTrainer() {
           generateNewTask();
         }}
         showTokenShare={true}
+        leaderboardData={leaderboardData}
       />
 
       {showWarningModal && (
@@ -233,7 +233,7 @@ export default function MemoryMappingTrainer() {
         </>
       )}
 
-      <Leaderboard reloadTrigger={reload} table="memory" />
+      <Leaderboard reloadTrigger={leaderboardReload} table="memory" />
     </MainLayout>
   );
 }

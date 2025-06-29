@@ -16,6 +16,7 @@ import {
   areAllCyclesFound
 } from "../utils/deadlockAlgorithm";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { useLeaderboard } from "../hooks/useLeaderboard";
 
 import "../assets/styles/DeadlockTrainer.css";
 import "../assets/styles/Modal.css";
@@ -46,9 +47,9 @@ export default function DeadlockTrainer() {
   const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [totalClicks, setTotalClicks] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
-  const [reload, setReload] = useState(0);
+
   const [showCycleAnimation, setShowCycleAnimation] = useState<string[]>([]);
- 
+  const { leaderboardData, handleSaveScore, reload: leaderboardReload } = useLeaderboard("deadlock");
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -321,22 +322,6 @@ export default function DeadlockTrainer() {
       setStartTime(Date.now());
       setElapsedTime(0);
       setShowCycleAnimation([]);
-    }
-  };
-
-  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
-    try {
-      const response = await fetch("http://localhost:3001/leaderboard/deadlock", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(scoreData),
-      });
-      if (!response.ok) throw new Error("Error saving score");
-      setReload(prev => prev + 1);
-    } catch (error) {
-      console.error(error);
     }
   };
 
@@ -647,8 +632,11 @@ export default function DeadlockTrainer() {
           timeNeeded={timeNeeded}
           score={score}
           taskToken={task ? btoa(JSON.stringify(task)) : undefined}
-          onSaveScore={handleSaveScore}
+          onSaveScore={async (scoreData) => {
+            await handleSaveScore(scoreData);
+          }}
           showTokenShare={true}
+          leaderboardData={leaderboardData}
         />
 
         {/* Warning Modal */}
@@ -679,7 +667,7 @@ export default function DeadlockTrainer() {
       </div>
 
       <div className="leaderboard">
-        <Leaderboard reloadTrigger={reload} table="deadlock" />
+        <Leaderboard reloadTrigger={leaderboardReload} table="deadlock" />
       </div>
     </MainLayout>
   );

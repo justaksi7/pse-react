@@ -10,6 +10,7 @@ import {
   BankerTask,
   calculateScore
 } from "../utils/bankerAlgorithm";
+import { useLeaderboard } from "../hooks/useLeaderboard";
 
 import "../assets/styles/BankerTrainer.css";
 import "../assets/styles/Modal.css";
@@ -32,7 +33,7 @@ export default function BankerAlgorithm() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [attempts, setAttempts] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
-  const [reload, setReload] = useState(0);
+  const { leaderboardData, handleSaveScore, reload } = useLeaderboard("banker");
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -183,23 +184,19 @@ export default function BankerAlgorithm() {
       </table>
     );
   };
-  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
-    try {
-      const response = await fetch("http://localhost:3001/leaderboard/banker", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(scoreData),
-      });
-      if (!response.ok) throw new Error("Error saving score");
-      setReload(prev => prev + 1);
-      return Promise.resolve();
-    } catch (error) {
-      console.error(error);
-      return Promise.reject(error);
-    }
-  };
+
+  // Handle browser back button to go to homepage
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      event.preventDefault();
+      navigate("/", { replace: true });
+    };
+    window.history.pushState(null, "", window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [navigate]);
 
   if (!task) return <div>Loading...</div>;
 
@@ -274,8 +271,14 @@ export default function BankerAlgorithm() {
         timeNeeded={timeNeeded}
         score={score}
         taskToken={task ? btoa(JSON.stringify(task)) : undefined}
-        onSaveScore={handleSaveScore}
+        onSaveScore={async (scoreData) => {
+          await handleSaveScore(scoreData);
+          // After saving, trigger a reload of the leaderboard
+          // The reload state is managed by the hook, so just call handleSaveScore
+          // and the hook will update reload, which triggers Leaderboard to refetch
+        }}
         showTokenShare={true}
+        leaderboardData={leaderboardData}
       />
       <Modal isOpen={showWarningModal} onClose={() => {
         setShowWarningModal(false);

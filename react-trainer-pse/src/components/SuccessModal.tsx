@@ -24,6 +24,7 @@ interface SuccessModalProps {
   taskToken?: string;
   onSaveScore?: (scoreData: { name: string; points: number }) => Promise<void>;
   showTokenShare?: boolean;
+  leaderboardData?: { points: number }[]; // New prop for leaderboard
 }
 
 export const SuccessModal: React.FC<SuccessModalProps> = ({
@@ -37,6 +38,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   taskToken,
   onSaveScore,
   showTokenShare = false,
+  leaderboardData = [], // default empty array
 }) => {
   const [showSaveScore, setShowSaveScore] = useState(false);
   const [name, setName] = useState("");
@@ -76,6 +78,14 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
     onNewTask();
   };
 
+  // Calculate the user's potential rank
+  let userRank: number | null = null;
+  if (showSaveScore && score !== null && leaderboardData.length > 0) {
+    // Insert the user's score into a sorted copy of the leaderboard
+    const sorted = [...leaderboardData.map(e => e.points), score].sort((a, b) => b - a);
+    userRank = sorted.indexOf(score) + 1;
+  }
+
   if (showSaveScore) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
@@ -89,7 +99,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
               Enter your name to save your score to the leaderboard.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4">
             <div>
               <label htmlFor="name" className="text-sm font-medium">
@@ -104,13 +114,18 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                 className="mt-1"
               />
             </div>
-            
+
             {score !== null && (
               <Card>
                 <CardContent className="pt-4">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{score}</div>
                     <div className="text-sm text-muted-foreground">Points</div>
+                    {userRank && (
+                      <div className="mt-2 text-green-700 font-semibold text-sm">
+                        Your current ranking: #{userRank}
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
