@@ -174,7 +174,7 @@ export default function PagingTrainer() {
             <div className="layout-left">
               <div className="config">
                 <label>
-                  Anzahl Page Frames:
+                  Anzahl Frames:
                   <select value={frameCount} onChange={(e) => setFrameCount(Number(e.target.value))}>
                     {[3, 4, 5, 6].map((count) => (
                       <option key={count} value={count}>{count}</option>
@@ -184,7 +184,7 @@ export default function PagingTrainer() {
               </div>
 
               <div className="sequence-display">
-                <h3>Speicherzugriffssequenz</h3>
+                <h3>Page Zugriffsequenz</h3>
                 <div className="access-sequence">
                   {accessSequence.map((page, idx) => (
                     <span key={idx} className={`access-cell ${idx + 1 === step ? "active" : ""}`}>{page}</span>
@@ -196,42 +196,43 @@ export default function PagingTrainer() {
             <div className="layout-right">
               {mode === "FIFO" && (
                 <div className="frame-table">
-                  <h3 className="table-title">Seitentabelle (FIFO)</h3>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Frame</th>
-                        {accessSequence.map((_, idx) => <th key={idx}>{idx + 1}</th>)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tableData.map((row, rowIdx) => (
-                        <tr key={rowIdx}>
-                          <td>#{rowIdx + 1}</td>
-                          {row.map((val, colIdx) => (
-                            <td key={colIdx}>
-                              <input
-                                type="number"
-                                min={0}
-                                max={9}
-                                value={val ?? ""}
-                                className={`table-input ${errorTable[rowIdx]?.[colIdx] ? "input-error" : ""}`}
-                                onChange={(e) => {
-                                  const value = e.target.value === "" ? null : Number(e.target.value);
-                                  setTableData(prev => {
-                                    const updated = [...prev];
-                                    updated[rowIdx] = [...updated[rowIdx]];
-                                    updated[rowIdx][colIdx] = value;
-                                    return updated;
-                                  });
-                                }}
-                              />
-                            </td>
+                    <h3 className="table-title">Seitentabelle (FIFO)</h3>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Frame</th> {/* Frame bleibt gleich */}
+                            {accessSequence.map((_, idx) => <th key={idx}>Schritt {idx + 1}</th>)} {/* Zeitschritte als Schritte */
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tableData.map((row, rowIdx) => (
+                            <tr key={rowIdx}>
+                              <td>#{rowIdx + 1}</td> {/* Frame-Nummer */}
+                              {row.map((val, colIdx) => (
+                                <td key={colIdx}>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={9}
+                                    value={val ?? ""}
+                                    className={`table-input ${errorTable[rowIdx]?.[colIdx] ? "input-error" : ""}`}
+                                    onChange={(e) => {
+                                      const value = e.target.value === "" ? null : Number(e.target.value);
+                                      setTableData(prev => {
+                                        const updated = [...prev];
+                                        updated[rowIdx] = [...updated[rowIdx]];
+                                        updated[rowIdx][colIdx] = value;
+                                        return updated;
+                                      });
+                                    }}
+                                  />
+                                </td>
+                              ))}
+                            </tr>
                           ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                        </tbody>
+                      </table>
 
                   <div className="validation-controls">
                     <button onClick={checkSolution} className="validate-button">
