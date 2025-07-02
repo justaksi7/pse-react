@@ -59,13 +59,14 @@
 ## 4. Detailed Guide for Implementing New Tasks
 
 ### Backend
-1. **Create a new schema** in `src/database/schema/` (e.g., `mytask.schema.ts`).
-2. **Import the schema** in `src/database/index.ts` and `src/index.ts`.
-3. **Add the schema to the `tableMap`** in `src/index.ts`:
+1. **Create a new schema** in `/database-api/src/database/schema/` (e.g., `mytask.schema.ts`).
+2. **Import the schema** in `/database-api/src/database/schema/index.ts`
+3. **Import the schema** in `/database-api/src/index.ts`.
+4. **Add the schema to the `tableMap`** in `database-api/src/index.ts`:
    ```ts
    const tableMap = { ..., mytask };
    ```
-4. The API is now automatically available for GET/POST `/leaderboard/mytask`.
+5. The API is now automatically available for GET/POST `/leaderboard/mytask`.
 
 ### Frontend
 1. **Create a new trainer page** in `src/pages/` (e.g., `MyTaskTrainer.tsx`).

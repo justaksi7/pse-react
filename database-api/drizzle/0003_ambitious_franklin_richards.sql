@@ -1,0 +1,5 @@
+-->CREATE TABLE "deadlock" (
+-->	"name" text PRIMARY KEY NOT NULL,
+-->	"points" integer NOT NULL,
+-->	"semester" text
+--> );

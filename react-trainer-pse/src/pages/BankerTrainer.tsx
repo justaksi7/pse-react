@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Modal from "../components/Modal";
 import { Leaderboard } from "../components/Leaderboard";
+import { SuccessModal } from "../components/SuccessModal";
 import {
   generateBankerTask,
   calculateNeed,
@@ -9,6 +10,7 @@ import {
   BankerTask,
   calculateScore
 } from "../utils/bankerAlgorithm";
+import { useLeaderboard } from "../hooks/useLeaderboard";
 
 import "../assets/styles/BankerTrainer.css";
 import "../assets/styles/Modal.css";
@@ -24,7 +26,6 @@ export default function BankerAlgorithm() {
   const [feedback, setFeedback] = useState({ message: "", isCorrect: false });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
-  const [showSaveScoreModal, setShowSaveScoreModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [timeNeeded, setTimeNeeded] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -32,9 +33,7 @@ export default function BankerAlgorithm() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [attempts, setAttempts] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [reload, setReload] = useState(0);
-  const [name, setName] = useState("");
+  const { leaderboardData, handleSaveScore, reload } = useLeaderboard("banker");
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -133,10 +132,8 @@ export default function BankerAlgorithm() {
     if (!task.isSafe) {
       setSuccessMessage("Correct! There is no safe state.");
       setTimeNeeded(formatTime(elapsedTime));
-      {
-        const calculated = calculateScore(elapsedTime, attempts);
-        setScore(calculated);
-      }
+      const calculated = calculateScore(elapsedTime, attempts);
+      setScore(calculated);
       setShowSuccessModal(true);
     } else {
       setFeedback({ message: "Incorrect! There is a safe sequence.", isCorrect: false });
@@ -187,21 +184,19 @@ export default function BankerAlgorithm() {
       </table>
     );
   };
-  const handleSaveScore = async (scoreData: { name: string; points: number }) => {
-    try {
-      const response = await fetch("http://localhost:3001/leaderboard/banker", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(scoreData),
-      });
-      if (!response.ok) throw new Error("Error saving score");
-      setReload(prev => prev + 1);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+
+  // Handle browser back button to go to homepage
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      event.preventDefault();
+      navigate("/", { replace: true });
+    };
+    window.history.pushState(null, "", window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [navigate]);
 
   if (!task) return <div>Loading...</div>;
 
@@ -267,75 +262,24 @@ export default function BankerAlgorithm() {
         </div>
       </div>
 
-      <Modal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-        <h2 className="modal-title">🎉 Task Solved!</h2>
-        <p className="modal-text">{successMessage}</p>
-        <p className="modal-text">⏱️ Time needed: {timeNeeded}</p>
-        {score !== null && <p className="modal-text">🏆 Score: {score}</p>}
-
-        <div className="token-container">
-          <button
-            className="copy-button"
-            onClick={() => {
-              navigator.clipboard.writeText(btoa(JSON.stringify(task)));
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-          >
-            {copied ? "✅ Copied!" : "📋 Copy Token"}
-          </button>
-          <pre className="token-box">{btoa(JSON.stringify(task))}</pre>
-        </div>
-
-        <div className="modal-actions">
-          <button className="restart-button" onClick={() => {
-            setShowSuccessModal(false);
-            resetTask();
-          }}>
-            🔁 Restart
-          </button>
-          <button className="new-task-button" onClick={() => {
-            setShowSuccessModal(false);
-            generateNewTask();
-          }}>
-            ➕ New Task
-          </button>
-          <button className="save-score-button" onClick={() => {
-            setShowSuccessModal(false);
-            setShowSaveScoreModal(true);
-            // Save score logic here
-          }}>
-            💾 Save Score
-          </button>
-        </div>
-      </Modal>
-      <Modal isOpen={showSaveScoreModal} onClose={() => setShowSaveScoreModal(false)}>
-        <h2>Save Score</h2>
-        <p>Enter your name to save your score:</p>
-        <input
-          type="text"
-          placeholder="Your Name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-        />
-        <button onClick={() => {
-          if (name.trim() === "") {
-            alert("Please enter a valid name.");
-            return;
-          }
-          if (score === null) {
-            alert("Score is not available.");
-            return;
-          }
-          const scoreData = {
-            name,
-            points: score,
-          };
-          handleSaveScore(scoreData);
-          setShowSaveScoreModal(false);
-        }}>Save</button>
-        <button onClick={() => setShowSaveScoreModal(false)}>Cancel</button>
-      </Modal>
+      <SuccessModal
+        isOpen={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        onReset={resetTask}
+        onNewTask={generateNewTask}
+        successMessage={successMessage}
+        timeNeeded={timeNeeded}
+        score={score}
+        taskToken={task ? btoa(JSON.stringify(task)) : undefined}
+        onSaveScore={async (scoreData) => {
+          await handleSaveScore(scoreData);
+          // After saving, trigger a reload of the leaderboard
+          // The reload state is managed by the hook, so just call handleSaveScore
+          // and the hook will update reload, which triggers Leaderboard to refetch
+        }}
+        showTokenShare={true}
+        leaderboardData={leaderboardData}
+      />
       <Modal isOpen={showWarningModal} onClose={() => {
         setShowWarningModal(false);
         generateNewTask();
