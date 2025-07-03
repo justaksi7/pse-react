@@ -173,9 +173,9 @@
 - New tasks can be added easily by following the steps above.
 - See the included diagrams for project structure and algorithm flow.
 
-### Extended Backend (database-api) documentation
+### Extended Backend (database-api) documentation:
 
-# Folder structure: database-api
+### Folder structure: database-api
 
 ```
 database-api/
@@ -185,18 +185,101 @@ database-api/
 ├── tsconfig.json # TypeScript config file.
 ├── drizzle/  # Drizzle is an ORM library. This folder contains all database schemas, database connection configs and some SQL meta files.
 ├── src/
-│   ├── index.ts
+│   ├── index.ts # This is a very simplistic single file REST-API with only POST and GET methods to save scores and query scores from the database. See documentation below.
 │   ├── config/
-│   │   └── drizzle.config.ts
+│   │   └── drizzle.config.ts # Config file for the Drizzle library to establish connection to the central h_da database.
 │   └── database/
-│       ├── index.ts
-│       └── schema/
+│       ├── index.ts # This file defines the final database properties and allow the migrations to hapeen using npm run db:migrate. The SQL-Migration files from the drizzle folder are imported to the specified database address (h_da central server in our case).
+│       └── schema/ # ALl different schemas for the different database tables. Defined in TypeScript for SQL Migrations with Drizzle.
 │           ├── banker.schema.ts
 │           ├── deadlock.schema.ts
-│           ├── index.ts
+│           ├── index.ts # Finalized Database Schema combining all tables. This file is used to generate the SQL-Migration files using npm run db:generate.
 │           ├── memory.schema.ts
 │           └── scheduler.schema.ts
 ```
+
+# API Documentation: `src/index.ts`
+
+This is the main entry point for the Express backend of the `database-api`. It provides a REST API for leaderboard data, supporting dynamic table access, semester tagging, and entry deletion.
+
+---
+
+## Endpoints
+
+### 1. **GET `/leaderboard/:table`**
+
+- **Description:** Returns all leaderboard entries for the specified table.
+- **Parameters:**  
+  - `:table` – Name of the table (`banker`, `memory`, `scheduler`, `deadlock`, ...)
+- **Response:**  
+  - `200 OK` – Array of leaderboard entries  
+  - `400 Bad Request` – Invalid table name  
+  - `500 Internal Server Error` – Error fetching data
+
+---
+
+### 2. **POST `/leaderboard/:table`**
+
+- **Description:** Inserts a new entry into the specified table. The current semester is automatically added.
+- **Parameters:**  
+  - `:table` – Name of the table
+- **Body:**  
+  - JSON object with leaderboard data (e.g. `{ "name": "Max", "points": 42 }`)
+- **Response:**  
+  - `201 Created` – Successfully inserted  
+  - `400 Bad Request` – Invalid table name  
+  - `500 Internal Server Error` – Error inserting data
+
+---
+
+### 3. **DELETE `/leaderboard/:table/:name`**
+
+- **Description:** Deletes an entry by name from the specified table.
+- **Parameters:**  
+  - `:table` – Name of the table  
+  - `:name` – Name of the entry to delete
+- **Response:**  
+  - `200 OK` – Successfully deleted  
+  - `400 Bad Request` – Invalid table name or no `name` column  
+  - `404 Not Found` – Entry not found  
+  - `500 Internal Server Error` – Error deleting entry
+
+---
+
+## Helper Functions
+
+### `getCurrentSemester()`
+- Returns the current semester as a string (`SS25` or `WS24`), based on the current date.
+
+---
+
+## Notes
+
+- Supported tables are managed in the `tableMap` object.
+- Each POST request automatically adds the current semester to the entry.
+- The API uses CORS and accepts JSON bodies.
+- Errors are returned with appropriate HTTP status codes and messages.
+
+---
+
+## Example Leaderboard Entry
+
+```json
+{
+  "name": "Max",
+  "points": 42,
+  "semester": "SS25"
+}
+```
+
+---
+
+## Start
+
+The server runs by default on port **3001**.
+
+```
+API running
 
 ---
 
