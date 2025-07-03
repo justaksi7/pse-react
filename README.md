@@ -42,27 +42,28 @@ react-trainer-pse/
   │   ├── pages/            # Page components (BankerTrainer, MemoryMappingTrainer, etc.)
   │   ├── utils/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
   ├── public/               # Static files and markdown explanations (bankers.md, mapping.md)
+
+database-api/  
   ├── drizzle/              # Database migrations
   ├── database-api/
   │   ├── src/
   │   │   ├── config/       # Drizzle config
   │   │   ├── database/     # Drizzle ORM schema and db config
-  │   │   │   ├── schema/   # Table schemas (banker, memory, scheduler)
+  │   │   │   ├── schema/   # Table schemas (banker, memory, scheduler etc.)
   │   │   └── index.ts      # Express API entry point
   │   ├── docker-compose.yml
   │   └── package.json
   ├── docker-compose.yml    # PostgreSQL setup (root-level for convenience)
   ├── nginx.conf            # Nginx config for SPA routing
   ├── package.json          # Project dependencies and scripts
-  ├── README.md             # Project documentation (quickstart, overview)
-  └── Projektdokumentation.md # Detailed project and design documentation
+
 ```
 
 - The structure separates backend (`database-api/`) and frontend (`react-trainer-pse/`) code.
 - All algorithm logic, trainers, and UI components are modular and easy to extend.
 - Markdown files in `public/` provide explanations for each algorithm, loaded dynamically in the UI.
 - Database migrations and schema live in `drizzle/` and `database-api/src/database/schema/`.
-- The root contains both quickstart (README.md) and detailed (Projektdokumentation.md) documentation.
+- The root contains (README.md) documentation.
 - **Note:** The project connects to a central PostgreSQL database hosted by Hochschule Darmstadt. You must be on the Hochschule network or connected via VPN (e.g., WireGuard) to access the database. The `docker-compose.yml` file is not required and should not be used unless you are explicitly running a local test database.
 
 ## Getting Started
