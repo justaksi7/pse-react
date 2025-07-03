@@ -198,15 +198,15 @@ database-api/
 │           └── scheduler.schema.ts
 ```
 
-# API Documentation: `src/index.ts`
+# REST-API Documentation for the backend aka database API: `src/index.ts`
 
 This is the main entry point for the Express backend of the `database-api`. It provides a REST API for leaderboard data, supporting dynamic table access, semester tagging, and entry deletion.
 
 ---
 
-## Endpoints
+# Endpoints
 
-### 1. **GET `/leaderboard/:table`**
+# 1. **GET `/leaderboard/:table`**
 
 - **Description:** Returns all leaderboard entries for the specified table.
 - **Parameters:**  
@@ -218,7 +218,7 @@ This is the main entry point for the Express backend of the `database-api`. It p
 
 ---
 
-### 2. **POST `/leaderboard/:table`**
+# 2. **POST `/leaderboard/:table`**
 
 - **Description:** Inserts a new entry into the specified table. The current semester is automatically added.
 - **Parameters:**  
@@ -232,7 +232,7 @@ This is the main entry point for the Express backend of the `database-api`. It p
 
 ---
 
-### 3. **DELETE `/leaderboard/:table/:name`**
+# 3. **DELETE `/leaderboard/:table/:name`**
 
 - **Description:** Deletes an entry by name from the specified table.
 - **Parameters:**  
@@ -246,14 +246,14 @@ This is the main entry point for the Express backend of the `database-api`. It p
 
 ---
 
-## Helper Functions
+# Helper Functions
 
-### `getCurrentSemester()`
+# `getCurrentSemester()`
 - Returns the current semester as a string (`SS25` or `WS24`), based on the current date.
 
 ---
 
-## Notes
+# Notes
 
 - Supported tables are managed in the `tableMap` object.
 - Each POST request automatically adds the current semester to the entry.
@@ -262,7 +262,7 @@ This is the main entry point for the Express backend of the `database-api`. It p
 
 ---
 
-## Example Leaderboard Entry
+# Example Leaderboard Entry
 
 ```json
 {
@@ -274,7 +274,7 @@ This is the main entry point for the Express backend of the `database-api`. It p
 
 ---
 
-## Start
+# Start
 
 The server runs by default on port **3001**.
 
