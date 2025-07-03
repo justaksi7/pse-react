@@ -6,7 +6,7 @@
 - **Database Solutions:**
   - Tested multiple database setups: local PostgreSQL via Docker, remote PostgreSQL, and MySQL. Ultimately, PostgreSQL with Drizzle ORM was chosen for its type safety, easy integration, and migration support.
 - **Frontend Stack:**
-  - Built with React and TypeScript for robust, maintainable code. Styling was done using Tailwind CSS and custom CSS for flexibility and modern UI.
+  - Built with React and TypeScript for robust, maintainable code. Styling was done using Tailwind CSS and custom CSS for flexibility and modern UI. Later we decided to use an open source component library for React callen ShadcnUI.
 - **Leaderboard Component:**
   - Iterated several times to achieve a modern, responsive, and easily extensible leaderboard. Explored both Tailwind and custom CSS for best results.
 - **API Design:**
@@ -35,7 +35,7 @@
 
 - **Frontend:**
   - React (TypeScript): Interactive UI and state management.
-  - Tailwind CSS & custom CSS: Modern, responsive styling.
+  - Tailwind CSS & custom CSS: Modern, responsive styling. ShadcnUI was used later on in the our project.
   - Vite: Fast build tool and dev server.
 - **Backend:**
   - Node.js with Express.js: REST API.
@@ -81,8 +81,8 @@
 7. **Test**: Ensure task generation, validation, leaderboard, and explanations work as expected.
 
 ### Styling
-- Reuse or extend the existing CSS for new leaderboards and trainers.
-- Highlight top-3 scores using the `top-1`, `top-2`, `top-3` classes in your table rows.
+- ShadcnUI was used in this project for the styling. You can use predefined React-Components, themes, color modes and much more.
+- Visit the https://ui.shadcn.com/ to learn more about this open source react components library.
 
 ### Example: Adding a New Algorithm Trainer
 
