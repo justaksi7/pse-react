@@ -173,6 +173,31 @@
 - New tasks can be added easily by following the steps above.
 - See the included diagrams for project structure and algorithm flow.
 
+### Extended Backend (database-api) documentation
+
+# Folder structure: database-api
+
+```
+database-api/
+├── Dockerfile # Dockerfile for the backend API (container)
+├── docker-compose.yml # Docker compose file for building, starting and stopping the backend api
+├── package.json # package.json includes all node modules, scripts, dependencies etc.
+├── tsconfig.json # TypeScript config file.
+├── drizzle/  # Drizzle is an ORM library. This folder contains all database schemas, database connection configs and some SQL meta files.
+├── src/
+│   ├── index.ts
+│   ├── config/
+│   │   └── drizzle.config.ts
+│   └── database/
+│       ├── index.ts
+│       └── schema/
+│           ├── banker.schema.ts
+│           ├── deadlock.schema.ts
+│           ├── index.ts
+│           ├── memory.schema.ts
+│           └── scheduler.schema.ts
+```
+
 ---
 
 _Last updated: 2025-06-01_
