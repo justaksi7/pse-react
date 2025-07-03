@@ -7,8 +7,6 @@ export interface Task {
   lag: number;
 }
 
-let totalWeight = 0;
-
 export const generateEEVDFTasks = (taskCount: number = 5): Task[] => {
   const tasks: Task[] = [];
 
@@ -70,7 +68,6 @@ export function verifyTaskValues(
 export function verifyNonExecutedTasks(
   tasks: Task[],
   executedTaskId: string,
-  previousVirtualDeadline: number
 ): boolean {
   const executedTask = tasks.find(t => t.id === executedTaskId);
   if (!executedTask) return false;
@@ -98,3 +95,5 @@ export function calculateScore(elapsedTime: number, attempts: number): number {
   const rawScore = baseScore - timePenalty - attemptPenalty;
   return Math.max(Math.round(rawScore), 0); // Ensure score is not negative
 }
+
+

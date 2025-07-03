@@ -13,8 +13,8 @@ export const algorithms = [
     },
     { 
       id: "scheduler",
-      title: "EEDVF Scheduler", 
-      description: "fair solution", 
+      title: "EEVDF Scheduler", 
+      description: "Efficient and fair CPU scheduler ", 
       link: "/scheduler",
      },
     {
