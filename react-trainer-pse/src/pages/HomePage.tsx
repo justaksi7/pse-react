@@ -1,6 +1,6 @@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card";
 import { Button } from "@/components/ui/button";
-import { algorithms } from "@/utils/constants";
+import { algorithms } from "@/trainer-business-logic/constants";
 import { Link } from "react-router-dom";
 
 export default function HomePage() {

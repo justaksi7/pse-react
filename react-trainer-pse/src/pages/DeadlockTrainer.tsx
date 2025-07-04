@@ -14,7 +14,7 @@ import {
   backtrackToNode,
   normalizeCycle,
   areAllCyclesFound
-} from "../utils/deadlockAlgorithm";
+} from "../trainer-business-logic/deadlockAlgorithm";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { useLeaderboard } from "../hooks/useLeaderboard";
 

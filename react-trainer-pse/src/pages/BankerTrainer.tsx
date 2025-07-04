@@ -9,7 +9,7 @@ import {
   checkSafeSequence,
   BankerTask,
   calculateScore
-} from "../utils/bankerAlgorithm";
+} from "../trainer-business-logic/bankerAlgorithm";
 import { useLeaderboard } from "../hooks/useLeaderboard";
 
 import "../assets/styles/BankerTrainer.css";

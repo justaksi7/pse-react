@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import "../assets/styles/PagingTrainer.css";
 import { MainLayout } from "../layouts/MainLayout";
 import { Leaderboard } from "../components/Leaderboard";
-import { validateFIFO, validateNRU, calculateNRUClass } from "../utils/pagingAlgorithms";
+import { validateFIFO, validateNRU, calculateNRUClass } from "../trainer-business-logic/pagingAlgorithms";
 
 export default function PagingTrainer() {
   type FrameMeta = {
