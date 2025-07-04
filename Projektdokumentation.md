@@ -14,7 +14,7 @@
 - **UI/UX:**
   - Initial drafts focused on clear separation of concerns (assets, components, layouts, pages). Refined structure for scalability and maintainability. Used modals for feedback and a consistent layout for all trainers.
 - **Project Structure Evolution:**
-  - The initial project structure was planned and visualized (see below). During implementation, the structure was refined to better support scalability and maintainability. For example, a `utils/` folder was added for algorithm logic, and the separation between components, layouts, and pages was clarified.
+  - The initial project structure was planned and visualized (see below). During implementation, the structure was refined to better support scalability and maintainability. For example, a `trainer-business-logic/` folder was added for algorithm logic, and the separation between components, layouts, and pages was clarified.
 
 ![Initial Structure](Drawing__1_.jpeg)
 
@@ -70,14 +70,14 @@
 
 ### Frontend
 1. **Create a new trainer page** in `src/pages/` (e.g., `MyTaskTrainer.tsx`).
-2. **Add your algorithm logic** (generator, validator) in `src/utils/`.
+2. **Add your algorithm logic** (generator, validator) in `src/trainer-business-logic/`.
 3. **Use the `MainLayout` component** to wrap your page for consistent UI and features.
 4. **Integrate the Leaderboard component**:
    ```tsx
    <Leaderboard table="mytask" reloadTrigger={reload} />
    ```
 5. **Add a markdown explanation** for your task in `public/` (e.g., `mytask.md`).
-6. **Update navigation and constants** in `src/utils/constants.ts` and routing in `src/App.tsx`.
+6. **Update navigation and constants** in `src/trainer-business-logic/constants.ts` and routing in `src/App.tsx`.
 7. **Test**: Ensure task generation, validation, leaderboard, and explanations work as expected.
 
 ### Styling
@@ -87,7 +87,7 @@
 ### Example: Adding a New Algorithm Trainer
 
 1. **Define the Algorithm Logic**
-   - Create a generator and validator in `src/utils/` (e.g., `myAlgorithm.ts`).
+   - Create a generator and validator in `src/trainer-business-logic/` (e.g., `myAlgorithm.ts`).
    - The generator creates random or parameterized tasks for the user to solve.
    - The validator checks if the user’s solution is correct.
 2. **Create the Algorithm Page**
@@ -124,7 +124,7 @@
    - Write a clear explanation of your algorithm in a markdown file (e.g., `public/myalgorithm.md`).
    - This file is shown in the UI when the user clicks the "Show explanation" button in the header.
 4. **Update Navigation and Constants**
-   - Add your new algorithm to the `algorithms` array in `src/utils/constants.ts` (for homepage visibility).
+   - Add your new algorithm to the `algorithms` array in `src/trainer-business-logic/constants.ts` (for homepage visibility).
    - Update the routing in `src/App.tsx` to include your new page.
 5. **Test Your Trainer**
    - Start the dev server and test your new trainer: tasks, timer, reset, explanations, leaderboard, etc.
@@ -345,7 +345,7 @@ react-trainer-pse/
 │   │   ├── MemoryMappingTrainer.tsx
 │   │   ├── PagingTrainer.tsx
 │   │   └── SchedulerTrainer.tsx
-│   ├── utils/
+│   ├── trainer-business-logic/
 │   │   ├── bankerAlgorithm.ts
 │   │   ├── constants.ts
 │   │   ├── deadlockAlgorithm.ts
@@ -374,7 +374,7 @@ react-trainer-pse/
 - **src/hooks/**  
   Custom React hooks for data fetching and leaderboard logic.
 
-- **src/utils/**  
+- **src/trainer-business-logic/**  
   Algorithm implementations and constants.
 
 - **src/lib/utils.ts**  
@@ -651,6 +651,122 @@ Manages leaderboard data and provides a function to save new scores for a given 
 | useFetchMarkdown      | Fetch markdown explanation for a route  | markdown (string)                 |
 | useLeaderboard        | Manage leaderboard data and saving      | leaderboardData, handleSaveScore,
 
+
+# Documentation: `src/trainer-business-logic/`
+
+This folder contains the core algorithm logic and constants for the various trainers in the app.
+
+---
+
+## Files
+
+- **bankerAlgorithm.ts**  
+  Implements the Banker's Algorithm logic, including task generation, need matrix calculation, safe sequence checking, and scoring.
+
+- **constants.ts**  
+  Defines shared constants (e.g., algorithm metadata) used across the app.
+
+- **deadlockAlgorithm.ts**  
+  Contains logic for generating and evaluating deadlock detection tasks.
+
+- **memoryMappingAlgorithm.ts**  
+  Provides functions for generating memory mapping tasks and checking user solutions.
+
+- **pagingAlgorithms.ts**  
+  Implements logic for paging algorithms, such as FIFO and LRU, for the paging trainer.
+
+- **schedulerAlgorithm.ts**  
+  Contains logic for process scheduling algorithms (e.g., FCFS, SJF, RR) used in the scheduler trainer.
+
+---
+
+# Documentation of the different Pages in out application:
+
+# Documentation: `HomePage.tsx`
+
+The `HomePage` component is the landing page of the app. It provides an overview of all available algorithm trainers and allows users to navigate to each trainer.
+
+---
+
+## Purpose
+
+- Presents a visually appealing overview of all supported algorithms.
+- Allows users to select an algorithm and start practicing resource allocation, safety checking, and related concepts.
+- Uses Shadcn UI components for a modern, consistent look.
+
+---
+
+## Structure
+
+- **Header:**  
+  - App title ("Algorithm Trainer")
+  - Short description of the app's purpose
+  - Section title ("Process Scheduling and Resource Management")
+
+- **Main Content:**  
+  - Displays a responsive grid of cards, one for each algorithm.
+  - Each card shows:
+    - The algorithm's title
+    - A short description
+    - A "Start" button that navigates to the corresponding trainer page
+
+---
+
+## Key Components & Data
+
+- **Card, CardHeader, CardTitle, CardDescription, CardContent:**  
+  Shadcn UI components used to style each algorithm card.
+
+- **Button:**  
+  Shadcn UI button, styled and used as a wrapper for the navigation link.
+
+- **Link:**  
+  From `react-router-dom`, used for client-side navigation to the trainer pages.
+
+- **algorithms:**  
+  Imported from `@/trainer-business-logic/constants`.  
+  An array of algorithm objects, each with:
+  - `id`: Unique identifier
+  - `title`: Algorithm name
+  - `description`: Short description
+  - `link`: Route to the trainer page
+
+---
+
+## Example Card Rendering
+
+```tsx
+<Card key={algorithm.id}>
+  <CardHeader>
+    <CardTitle>{algorithm.title}</CardTitle>
+    <CardDescription>{algorithm.description}</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <Button asChild>
+      <Link to={algorithm.link}>Start</Link>
+    </Button>
+  </CardContent>
+</Card>
+```
+
+---
+
+## Styling
+
+- Uses Tailwind CSS utility classes for layout and spacing.
+- Responsive grid adapts to different screen sizes.
+
+---
+
+## Navigation
+
+- Clicking the "Start" button on a card navigates the user to the selected algorithm's trainer page using React Router.
+
+---
+
+## Summary
+
+The `HomePage` is the entry point for users, providing a clear and attractive way to access all algorithm trainers in the app.
 
 
 
