@@ -282,8 +282,301 @@ The server runs by default on port **3001**.
 API running
 
 ---
-
+```
 ### Extended Frontend Documentation: REST-API, Folder Structure, Detailed Documentation of the components
 
+# Folder Structure: `react-trainer-pse`
+
+This project is a React + TypeScript + Vite application for interactive OS algorithm training.  
+Below is a documentation of the **relevant folders and files** (boilerplate, build, and node_modules are omitted).
+
+---
+
+```
+react-trainer-pse/
+├── components.json         # shadcn/ui config (component aliases, style, etc.)
+├── index.html              # Main HTML entry point for Vite
+├── nginx.conf              # Nginx config (for deployment, optional)
+├── package.json            # Project dependencies and scripts
+│
+├── tsconfig.json           # TypeScript config (root)
+├── tsconfig.app.json       # TypeScript config (app-specific)
+├── tsconfig.node.json      # TypeScript config (node-specific)
+├── vite.config.ts          # Vite build and alias configuration
+├── public/                 # Static assets and markdown explanations
+│   ├── bankers.md
+│   ├── deadlock.md
+│   ├── mapping.md
+│   ├── paging.md
+│   ├── scheduler.md
+│   └── vite.svg
+├── src/
+│   ├── App.tsx             # Main React app component (routing)
+│   ├── App.css             # Global styles (includes Tailwind and custom variables)
+│   ├── index.css           # Additional global styles
+│   ├── main.tsx            # React/Vite entry point
+│   ├── vite-env.d.ts       # Vite/TypeScript environment types
+│   ├── assets/
+│   │   ├── react.svg
+│   │   └── styles/         # Custom CSS for trainers and homepage
+│   ├── components/
+│   │   ├── AlgorithmCard.tsx
+│   │   ├── Header.tsx
+│   │   ├── Leaderboard.tsx
+│   │   ├── MarkdownViewer.tsx
+│   │   ├── Modal.tsx
+│   │   ├── SuccessModal.tsx
+│   │   └── ui/             # shadcn/ui components (Button, Card, etc.)
+│   ├── config/
+│   │   └── tailwind.config.ts # Tailwind CSS config (if not at root)
+│   ├── hooks/
+│   │   ├── useFetchLeaderboard.tsx
+│   │   ├── useFetchMarkdown.tsx
+│   │   ├── useLeaderboard.ts
+│   │   └── ...
+│   ├── layouts/
+│   │   └── MainLayout.tsx  # Main page layout (header, footer, etc.)
+│   ├── lib/
+│   │   └── utils.ts        # Utility functions (e.g., cn for classnames)
+│   ├── pages/
+│   │   ├── BankerTrainer.tsx
+│   │   ├── DeadlockTrainer.tsx
+│   │   ├── HomePage.tsx
+│   │   ├── MemoryMappingTrainer.tsx
+│   │   ├── PagingTrainer.tsx
+│   │   └── SchedulerTrainer.tsx
+│   ├── utils/
+│   │   ├── bankerAlgorithm.ts
+│   │   ├── constants.ts
+│   │   ├── deadlockAlgorithm.ts
+│   │   ├── memoryMappingAlgorithm.ts
+│   │   ├── pagingAlgorithms.ts
+│   │   └── schedulerAlgorithm.ts
+```
+
+---
+
+## Key Folders & Files
+
+- **public/**  
+  Contains markdown files for in-app explanations and static assets.
+
+- **src/components/**  
+  Shared React components (UI, modals, markdown viewer, leaderboard, etc.).
+  - **ui/**: shadcn/ui components (Button, Card, etc.)
+
+- **src/pages/**  
+  Main trainer pages for each algorithm (Banker, Paging, Scheduler, Deadlock, Memory Mapping + Home).
+
+- **src/layouts/**  
+  Layout components (e.g., `MainLayout.tsx` for consistent header/footer).
+
+- **src/hooks/**  
+  Custom React hooks for data fetching and leaderboard logic.
+
+- **src/utils/**  
+  Algorithm implementations and constants.
+
+- **src/lib/utils.ts**  
+  Utility functions (e.g., `cn` for class name merging).
+
+- **src/assets/styles/**  
+  Custom CSS for trainers and the homepage.
+
+---
+
+## Routing
+
+- All main pages are routed via `src/App.tsx` using React Router.
+
+---
+
+## Styling
+
+- Uses Tailwind CSS (see `App.css`, `tailwind.config.ts`, and custom styles in `src/assets/styles/`).
+- shadcn/ui for consistent UI components.
+
+---
+
+## Data & Leaderboard
+
+- Leaderboard and markdown explanations are fetched from the backend and markdown files in `public/`.
+
+---
+
+# Component Structure of each single trainer page:
+
+```
+<MainLayout headerProps={...}>
+  < Component or multiple components for the bussines logic of the trainer page
+    Note that every page has its own reqirements for the bussines logic because
+    Every page implenets a different trainer exercise therefore needs different components aka logic />
+  <SuccessModal ... />
+  <Modal ... />
+  <Leaderboard reloadTrigger={reload} table="banker" />
+</MainLayout>
+```
+
+# Documentation: `src/components/` (Main Directory)
+
+This documentation covers all main components in the `src/components/` directory (excluding the `ui/` subfolder).  
+Each section describes the component's purpose, props, and main functions.
+
+---
+
+## `AlgorithmCard.tsx`
+
+**Purpose:**  
+Displays a card for an algorithm on the homepage, including its title, description, and a link to start the corresponding trainer.
+
+**Props:**  
+- `title` (string): The algorithm's name.
+- `description` (string): Short description of the algorithm.
+- `link` (string): Route to the trainer page.
+
+**Main Functions:**  
+- Renders a styled card using Shadcn UI's `Card` components.
+- Contains a button (Shadcn UI) that navigates to the algorithm's trainer page.
+- It is used only on the HomePage.
+
+---
+
+## `Header.tsx`
+
+**Purpose:**  
+Header bar for trainer pages. Shows the app title, timer, and action buttons (reset, new task, show/hide explanation).
+
+**Props:**  
+- `onReset` (function): Callback to reset the current task.
+- `onNewTask` (function): Callback to generate a new task.
+- `elapsedTime` (number): Elapsed time in seconds.
+
+**Main Functions:**  
+- Uses React state to toggle the explanation section.
+- Fetches markdown explanation using the `useFetchMarkdown` hook.
+- Renders:
+  - App title (as a link)
+  - Timer (using the `Timer` component)
+  - Buttons for "Reset Task", "Show/Hide Explanation", and "New Task"
+  - (If toggled) a markdown explanation using `MarkdownViewer`
+- Uses Shadcn UI `Card`, `Button`, and `Separator` for layout and style.
+
+---
+
+## `Leaderboard.tsx`
+
+**Purpose:**  
+Displays a leaderboard table for a given algorithm/table.
+
+**Props:**  
+- `reloadTrigger` (any): Changes to this prop trigger a reload of the leaderboard data.
+- `table` (string, optional): Name of the leaderboard table (e.g., "banker", "memory").
+
+**Main Functions:**  
+- Fetches leaderboard data from the backend API when mounted or when `reloadTrigger` changes.
+- Sorts entries by score (descending).
+- Renders a table with columns: Rank, Name, Score, Semester.
+- Uses Shadcn UI `Card` for layout.
+
+---
+
+## `MarkdownViewer.tsx`
+
+**Purpose:**  
+Renders markdown content as formatted HTML.
+
+**Props:**  
+- `markdown` (string): The markdown content to render.
+
+**Main Functions:**  
+- Uses the `react-markdown` library to parse and render markdown.
+- Supports GitHub-flavored markdown and syntax highlighting for code blocks.
+- Used to display explanations and documentation within the app.
+
+---
+
+## `MatrixTable.tsx`
+
+**Purpose:**  
+(Placeholder or not implemented)  
+Intended for rendering matrices (e.g., for Banker's or Deadlock algorithms) as tables.  
+Currently empty or not in use.
+
+---
+
+## `Modal.tsx`
+
+**Purpose:**  
+Custom modal dialog for warnings, confirmations, or additional information.
+
+**Props:**  
+- `isOpen` (boolean): Whether the modal is visible.
+- `onClose` (function): Callback to close the modal.
+- `children`: Modal content.
+
+**Main Functions:**  
+- Handles open/close state.
+- Closes on ESC key or click outside the modal.
+- Renders children inside a modal overlay.
+- Used for warning dialogs (e.g., invalid token).
+
+---
+
+## `SuccessModal.tsx`
+
+**Purpose:**  
+Modal dialog shown after successfully solving a task.
+
+**Props:**  
+- `isOpen` (boolean): Whether the modal is visible.
+- `onClose` (function): Callback to close the modal.
+- `onReset` (function): Callback to reset the task.
+- `onNewTask` (function): Callback to generate a new task.
+- `successMessage` (string): Message to display on success.
+- `timeNeeded` (string): Time taken to solve the task.
+- `score` (number): User's score.
+- `taskToken` (string): Encoded task token for sharing.
+- `onSaveScore` (function): Callback to save the score to the leaderboard.
+- `showTokenShare` (boolean): Whether to show the token sharing UI.
+- `leaderboardData` (array): Current leaderboard data.
+
+**Main Functions:**  
+- Displays success message, time, and score.
+- Allows user to copy/share the task token.
+- Provides input to save the score to the leaderboard.
+- Shows the updated leaderboard after saving.
+- Uses Shadcn UI `Dialog`, `Card`, `Button`, `Input`, and `Separator` for layout.
+
+---
+
+## `Timer.tsx`
+
+**Purpose:**  
+Displays a running timer in `mm:ss` format.
+
+**Props:**  
+- `onTick` (function, optional): Callback called every second.
+- `onComplete` (function, optional): Callback when timer completes (if a limit is set).
+- `startValue` (number, optional): Initial value in seconds.
+
+**Main Functions:**  
+- Uses React state and `setInterval` to update the timer every second.
+- Calls `onTick` and `onComplete` as appropriate.
+- Renders the formatted time.
+
+---
+## Subfolder: `ui/`
+
+Contains [Shadcn UI](https://ui.shadcn.com/) components used throughout the app:
+- `button.tsx` – Button component
+- `card.tsx` – Card component
+- `dialog.tsx` – Dialog/modal component
+- `input.tsx` – Input field component
+- `separator.tsx` – Visual separator
+- `table.tsx` – Table component
+
+> **Note:** These are standard Shadcn UI components, styled with Tailwind CSS and used for consistent UI across the app.
+
+---
 
 
