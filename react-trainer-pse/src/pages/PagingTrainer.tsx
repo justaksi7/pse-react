@@ -22,6 +22,9 @@ export default function PagingTrainer() {
   const [fifoStep, setFifoStep] = useState(0);
   const [fifoSolution, setFifoSolution] = useState<(number | null)[][] | null>(null);
   const [fifoStepCorrect, setFifoStepCorrect] = useState(false);
+  const [fifoInputMade, setFifoInputMade] = useState(false);
+  const [checkingFifo, setCheckingFifo] = useState(false);
+  const [fifoMessage, setFifoMessage] = useState<string | null>(null);
 
   // NRU State
   const [step, setStep] = useState(0);
@@ -80,6 +83,18 @@ export default function PagingTrainer() {
     });
   };
 
+  useEffect(() => {
+    // Prüfe, ob in der aktuellen Spalte (fifoStep) mindestens ein Wert eingegeben wurde
+    const inputMade = tableData.some(row => row[fifoStep] !== null && row[fifoStep] !== undefined);
+    setFifoInputMade(inputMade);
+  }, [fifoStep, tableData]);
+
+  useEffect(() => {
+    setFifoMessage(null);
+    setFifoStepCorrect(false);
+  }, [fifoStep]);
+  
+
   const validateStep = () => {
     if (!solution || step === 0) return;
 
@@ -118,35 +133,44 @@ export default function PagingTrainer() {
       alert(`🚧 Der Modus "${m}" ist noch nicht implementiert.`);
     }
   };
+  
 
-  const checkCurrentFifoStep = () => {
-    if (!fifoSolution) return;
-  
-    const correctCol = fifoSolution.map(row => row[fifoStep]);
-    const userCol = tableData.map(row => row[fifoStep]);
-    const newErrorTable = [...errorTable];
-    const errors: string[] = [];
-  
-    let allCorrect = true;
-  
-    for (let i = 0; i < frameCount; i++) {
-      const isCorrect = userCol[i] === correctCol[i];
-      newErrorTable[i][fifoStep] = !isCorrect;
-      if (!isCorrect) {
-        errors.push(`Frame ${i + 1}, Schritt ${fifoStep + 1}: erwartet ${correctCol[i]}, aber ${userCol[i]} eingegeben.`);
-        allCorrect = false;
-      }
+  const checkCurrentFifoStep = async () => {
+  if (!fifoSolution) return;
+
+  setCheckingFifo(true);
+  setFifoMessage(null);  // Alte Nachricht löschen
+
+  await new Promise(res => setTimeout(res, 500));
+
+  const correctCol = fifoSolution.map(row => row[fifoStep]);
+  const userCol = tableData.map(row => row[fifoStep]);
+  const newErrorTable = [...errorTable];
+  const errors: string[] = [];
+
+  let allCorrect = true;
+
+  for (let i = 0; i < frameCount; i++) {
+    const isCorrect = userCol[i] === correctCol[i];
+    newErrorTable[i][fifoStep] = !isCorrect;
+    if (!isCorrect) {
+      errors.push(`Frame ${i + 1}: erwartet ${correctCol[i]}, aber ${userCol[i]} eingegeben.`);
+      allCorrect = false;
     }
+  }
+
+  setErrorTable(newErrorTable);
+  setFifoStepCorrect(allCorrect);
+
+  if (allCorrect) {
+    setFifoMessage("✅ Richtig! Du kannst zum nächsten Schritt.");
+  } else {
+    setFifoMessage("❌ Antwort ist falsch. Bitte überprüfe deine Eingaben.");
+  }
+
+  setCheckingFifo(false);
+};
   
-    setErrorTable(newErrorTable);
-    setFifoStepCorrect(allCorrect);
-  
-    if (allCorrect) {
-      alert("✅ Richtig! Du kannst zum nächsten Schritt.");
-    } else {
-      alert("❌ Fehler gefunden:\n\n" + errors.join("\n"));
-    }
-  };
   
 
   return (
@@ -226,22 +250,28 @@ export default function PagingTrainer() {
                             </td>
                           )}
                           <td>
-                            <input
-                              type="number"
-                              min={0}
-                              max={9}
-                              value={row[fifoStep] ?? ""}
-                              className={`table-input ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
-                              onChange={(e) => {
-                                const value = e.target.value === "" ? null : Number(e.target.value);
-                                setTableData(prev => {
-                                  const updated = [...prev];
-                                  updated[rowIdx] = [...updated[rowIdx]];
-                                  updated[rowIdx][fifoStep] = value;
-                                  return updated;
-                                });
-                              }}
-                            />
+                          <input
+                            type="number"
+                            min={0}
+                            max={9}
+                            value={row[fifoStep] ?? ""}
+                            className={`table-input ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
+                            onChange={(e) => {
+                              const value = e.target.value === "" ? null : Number(e.target.value);
+                              setTableData(prev => {
+                                const updated = [...prev];
+                                updated[rowIdx] = [...updated[rowIdx]];
+                                updated[rowIdx][fifoStep] = value;
+                            
+                                // Prüfe hier direkt updated
+                                const inputMade = updated.some(row => row[fifoStep] !== null && row[fifoStep] !== undefined);
+                                setFifoInputMade(inputMade);
+                            
+                                return updated;
+                              });
+                            }}
+                            
+                          />
                           </td>
                         </tr>
                       ))}
@@ -249,9 +279,13 @@ export default function PagingTrainer() {
                   </table>
 
                   <div className="validation-controls">
-                    <button onClick={checkCurrentFifoStep} className="validate-button">
-                      ✅ Überprüfen
-                    </button>
+                  <button 
+                    onClick={checkCurrentFifoStep} 
+                    className="validate-button"
+                    disabled={!fifoInputMade || checkingFifo}
+                  >
+                    {checkingFifo ? "Prüfe..." : "✅ Überprüfen"}
+                  </button>
                     <button
                       onClick={() => {
                         if (fifoStepCorrect) {
@@ -264,6 +298,9 @@ export default function PagingTrainer() {
                     >
                       ➡️ Nächster Schritt
                     </button>
+                    <div className="validation-message">
+                      {fifoMessage && <p className={fifoStepCorrect ? "success-message" : "error-message"}>{fifoMessage}</p>}
+                    </div>
                   </div>
                 </div>
               )}

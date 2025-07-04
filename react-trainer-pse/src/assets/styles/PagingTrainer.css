@@ -174,10 +174,25 @@
     background-color: #28a745;
     color: white;
   }
-  
+
   .validate-button:hover {
     background-color: #218838;
   }
+
+  .validate-button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+  }
+  .success-message {
+    color: green;
+    font-weight: bold;
+  }
+  
+  .error-message {
+    color: red;
+    font-weight: bold;
+  }
+  
   
   /* ============================================
      Fortschrittsanzeige
