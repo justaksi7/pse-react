@@ -283,4 +283,7 @@ API running
 
 ---
 
-_Last updated: 2025-06-01_
+### Extended Frontend Documentation: REST-API, Folder Structure, Detailed Documentation of the components
+
+
+
