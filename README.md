@@ -40,7 +40,7 @@ react-trainer-pse/
   │   ├── hooks/            # Custom React hooks (e.g., data fetching)
   │   ├── layouts/          # Main layout wrappers (MainLayout)
   │   ├── pages/            # Page components (BankerTrainer, MemoryMappingTrainer, etc.)
-  │   ├── utils/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
+  │   ├── trainer-business-logic/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
   ├── public/               # Static files and markdown explanations (bankers.md, mapping.md)
 
 database-api/  
@@ -122,8 +122,8 @@ The following diagram illustrates the flow of the Banker's Algorithm as implemen
 ## Further Documentation
 
 - See [`Projektdokumentation.md`](./Projektdokumentation.md) for all design decisions, technology rationale, result logs, and extension guides.
-- See [`src/utils/bankerAlgorithm.ts`](react-trainer-pse/src/utils/bankerAlgorithm.ts) for Banker's Algorithm logic.
-- See [`src/utils/memoryMappingAlgorithm.ts`](react-trainer-pse/src/utils/memoryMappingAlgorithm.ts) for Memory Mapping logic.
+- See [`src/trainer-business-logic/bankerAlgorithm.ts`](react-trainer-pse/src/trainer-business-logic/bankerAlgorithm.ts) for Banker's Algorithm logic.
+- See [`src/trainer-business-logic/memoryMappingAlgorithm.ts`](react-trainer-pse/src/trainer-business-logic/memoryMappingAlgorithm.ts) for Memory Mapping logic.
 - See [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) for the database setup.
 - See [`nginx.conf`](react-trainer-pse/nginx.conf) for web server configuration.
 
