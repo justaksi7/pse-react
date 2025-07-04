@@ -579,4 +579,81 @@ Contains [Shadcn UI](https://ui.shadcn.com/) components used throughout the app:
 
 ---
 
+# Documentation: `src/hooks/`
+
+This folder contains custom React hooks for data fetching and leaderboard logic.  
+Below is a detailed documentation for each file, including purpose, parameters, and main functions.
+
+---
+
+## `useFetchLeaderboard.tsx`
+
+**Purpose:**  
+Fetches leaderboard data from the backend API for a given table and reload trigger.
+
+**Parameters:**  
+- `reloadTrigger` (any): When this value changes, the leaderboard is re-fetched.
+- `table` (string, default `"banker"`): The name of the leaderboard table to fetch.
+
+**Returns:**  
+- `leaderboard` (array): The fetched leaderboard data.
+
+**Main Functions:**  
+- Uses `useEffect` to fetch leaderboard data from `http://localhost:3001/leaderboard/{table}` whenever `reloadTrigger` or `table` changes.
+- Handles errors and logs them to the console.
+- Returns the leaderboard array for use in components.
+
+---
+
+## `useFetchMarkdown.tsx`
+
+**Purpose:**  
+Fetches and returns markdown content for the current route, used for explanations in the app.
+
+**Parameters:**  
+- `showExplanation` (boolean): If `true`, fetches the markdown file for the current page.
+
+**Returns:**  
+- `markdown` (string): The fetched markdown content, or a fallback message if not found.
+
+**Main Functions:**  
+- Uses `useLocation` from React Router to determine the current route.
+- When `showExplanation` is `true`, fetches the corresponding markdown file from the `/public` directory (e.g., `/bankers.md` for `/bankers` route).
+- Sets the markdown state with the fetched content, or a fallback message if the file is not found.
+
+---
+
+## `useLeaderboard.tsx`
+
+**Purpose:**  
+Manages leaderboard data and provides a function to save new scores for a given table.
+
+**Parameters:**  
+- `table` (string): The name of the leaderboard table to use.
+
+**Returns:**  
+- `leaderboardData` (array): The current leaderboard data for the table.
+- `handleSaveScore` (function): Function to save a new score to the backend.
+- `reload` (number): A counter that increments when the leaderboard should be re-fetched.
+
+**Main Functions:**  
+- Uses `useEffect` to fetch leaderboard data from `http://localhost:3001/leaderboard/{table}` when `table` or `reload` changes.
+- `handleSaveScore`: Sends a POST request to save a new score. On success, increments `reload` to trigger a re-fetch.
+- Handles errors and logs them to the console.
+
+---
+
+**Summary Table**
+
+| Hook                  | Purpose                                 | Main Return Values                |
+|-----------------------|-----------------------------------------|-----------------------------------|
+| useFetchLeaderboard   | Fetch leaderboard data for a table      | leaderboard (array)               |
+| useFetchMarkdown      | Fetch markdown explanation for a route  | markdown (string)                 |
+| useLeaderboard        | Manage leaderboard data and saving      | leaderboardData, handleSaveScore,
+
+
+
+
+
+
 
