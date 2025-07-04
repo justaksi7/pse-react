@@ -262,6 +262,14 @@
     border: none;
     pointer-events: none;
   }
+
+  .readonly {
+    background-color: #f5f5f5;
+    border: none;
+    text-align: center;
+    color: #444;
+  }
+  
   
   /* ============================================
      Sonstiges

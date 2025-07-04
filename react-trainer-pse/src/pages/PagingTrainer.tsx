@@ -19,6 +19,10 @@ export default function PagingTrainer() {
   const [tableData, setTableData] = useState<(number | null)[][]>([]);
   const [errorTable, setErrorTable] = useState<boolean[][]>([]);
 
+  const [fifoStep, setFifoStep] = useState(0);
+  const [fifoSolution, setFifoSolution] = useState<(number | null)[][] | null>(null);
+  const [fifoStepCorrect, setFifoStepCorrect] = useState(false);
+
   // NRU State
   const [step, setStep] = useState(0);
   const [userHistory, setUserHistory] = useState<FrameMeta[][]>([]);
@@ -48,14 +52,15 @@ export default function PagingTrainer() {
       setSolution(validateNRU(sequence, frameCount, initialFrames));
       setStep(0);
     } else {
-      setTableData(
-        Array.from({ length: frameCount }, () => Array.from({ length: 10 }, () => null))
-      );
-      setErrorTable(
-        Array.from({ length: frameCount }, () => Array.from({ length: 10 }, () => false))
-      );
+      const empty = Array.from({ length: frameCount }, () => Array.from({ length: 10 }, () => null));
+      setTableData(empty);
+      setErrorTable(empty.map(row => row.map(() => false)));
+      const solution = validateFIFO(sequence, frameCount);
+      setFifoSolution(solution.expected);
+      setFifoStep(0);
+      setFifoStepCorrect(false);
     }
-
+    
     setAccessSequence(sequence);
     setFeedback([]);
   }, [frameCount, mode]);
@@ -63,41 +68,6 @@ export default function PagingTrainer() {
   useEffect(() => {
     if (mode) resetTrainer();
   }, [mode, resetTrainer]);
-
-  const validateTable = (): boolean => {
-    const errors: boolean[][] = tableData.map((row) =>
-      row.map((cell) => cell !== null && (cell < 0 || cell > 9))
-    );
-    setErrorTable(errors);
-    return !errors.some((row) => row.some((cell) => cell));
-  };
-
-  const checkSolution = () => {
-    if (!mode) return;
-
-    if (mode === "FIFO") {
-      if (!validateTable()) return;
-
-      const { expected } = validateFIFO(accessSequence, frameCount);
-      const feedbackMessages: string[] = [];
-      const newErrorTable = errorTable.map((row) => [...row]);
-
-      for (let row = 0; row < frameCount; row++) {
-        for (let col = 0; col < accessSequence.length; col++) {
-          const userValue = tableData[row][col];
-          const correctValue = expected[row][col];
-          const isCorrect = userValue === correctValue;
-          newErrorTable[row][col] = !isCorrect;
-          if (!isCorrect && userValue !== null) {
-            feedbackMessages.push(`Zelle [Frame ${row + 1}, Schritt ${col + 1}]: erwartet ${correctValue}, aber ${userValue} eingegeben.`);
-          }
-        }
-      }
-
-      setErrorTable(newErrorTable);
-      alert(feedbackMessages.length === 0 ? "🎉 Korrekt!" : `❌ ${feedbackMessages.length} Fehler gefunden:\n\n${feedbackMessages.join("\n")}`);
-    }
-  };
 
   const updateFrame = <K extends keyof FrameMeta>(frameIdx: number, field: K, value: FrameMeta[K]) => {
     setUserHistory(prev => {
@@ -149,6 +119,36 @@ export default function PagingTrainer() {
     }
   };
 
+  const checkCurrentFifoStep = () => {
+    if (!fifoSolution) return;
+  
+    const correctCol = fifoSolution.map(row => row[fifoStep]);
+    const userCol = tableData.map(row => row[fifoStep]);
+    const newErrorTable = [...errorTable];
+    const errors: string[] = [];
+  
+    let allCorrect = true;
+  
+    for (let i = 0; i < frameCount; i++) {
+      const isCorrect = userCol[i] === correctCol[i];
+      newErrorTable[i][fifoStep] = !isCorrect;
+      if (!isCorrect) {
+        errors.push(`Frame ${i + 1}, Schritt ${fifoStep + 1}: erwartet ${correctCol[i]}, aber ${userCol[i]} eingegeben.`);
+        allCorrect = false;
+      }
+    }
+  
+    setErrorTable(newErrorTable);
+    setFifoStepCorrect(allCorrect);
+  
+    if (allCorrect) {
+      alert("✅ Richtig! Du kannst zum nächsten Schritt.");
+    } else {
+      alert("❌ Fehler gefunden:\n\n" + errors.join("\n"));
+    }
+  };
+  
+
   return (
     <MainLayout
       headerProps={{ onReset: resetTrainer, onNewTask: resetTrainer, elapsedTime: 0 }}
@@ -194,54 +194,80 @@ export default function PagingTrainer() {
             </div>
 
             <div className="layout-right">
-              {mode === "FIFO" && (
+             {mode === "FIFO" && (
                 <div className="frame-table">
-                    <h3 className="table-title">Seitentabelle (FIFO)</h3>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Frame</th> {/* Frame bleibt gleich */}
-                            {accessSequence.map((_, idx) => <th key={idx}>Schritt {idx + 1}</th>)} {/* Zeitschritte als Schritte */
-                            }
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {tableData.map((row, rowIdx) => (
-                            <tr key={rowIdx}>
-                              <td>#{rowIdx + 1}</td> {/* Frame-Nummer */}
-                              {row.map((val, colIdx) => (
-                                <td key={colIdx}>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    max={9}
-                                    value={val ?? ""}
-                                    className={`table-input ${errorTable[rowIdx]?.[colIdx] ? "input-error" : ""}`}
-                                    onChange={(e) => {
-                                      const value = e.target.value === "" ? null : Number(e.target.value);
-                                      setTableData(prev => {
-                                        const updated = [...prev];
-                                        updated[rowIdx] = [...updated[rowIdx]];
-                                        updated[rowIdx][colIdx] = value;
-                                        return updated;
-                                      });
-                                    }}
-                                  />
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <h3 className="table-title">Seitentabelle (FIFO – Schritt {fifoStep + 1} von {accessSequence.length})</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Frame</th>
+                        {fifoStep > 0 && (
+                          <th>
+                            🔙 Vorheriger Zustand (Schritt {fifoStep})
+                          </th>
+                        )}
+                        <th>
+                          ✏️ Aktueller Zustand (Schritt {fifoStep + 1})
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableData.map((row, rowIdx) => (
+                        <tr key={rowIdx}>
+                          <td>#{rowIdx + 1}</td>
+                          {fifoStep > 0 && (
+                            <td>
+                              <input
+                                type="text"
+                                readOnly
+                                value={row[fifoStep - 1] ?? "-"}
+                                className="readonly"
+                              />
+                            </td>
+                          )}
+                          <td>
+                            <input
+                              type="number"
+                              min={0}
+                              max={9}
+                              value={row[fifoStep] ?? ""}
+                              className={`table-input ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
+                              onChange={(e) => {
+                                const value = e.target.value === "" ? null : Number(e.target.value);
+                                setTableData(prev => {
+                                  const updated = [...prev];
+                                  updated[rowIdx] = [...updated[rowIdx]];
+                                  updated[rowIdx][fifoStep] = value;
+                                  return updated;
+                                });
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
 
                   <div className="validation-controls">
-                    <button onClick={checkSolution} className="validate-button">
-                      Lösung überprüfen
+                    <button onClick={checkCurrentFifoStep} className="validate-button">
+                      ✅ Überprüfen
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (fifoStepCorrect) {
+                          setFifoStep((s) => Math.min(accessSequence.length - 1, s + 1));
+                          setFifoStepCorrect(false);
+                        } else {
+                          alert("Bitte zuerst den aktuellen Schritt korrekt lösen.");
+                        }
+                      }}
+                    >
+                      ➡️ Nächster Schritt
                     </button>
                   </div>
                 </div>
               )}
-
+              
               {mode === "NRU" && (
                 <>
                   <h3>Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}</h3>
