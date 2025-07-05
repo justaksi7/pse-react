@@ -45,6 +45,7 @@ export default function PagingTrainer() {
   const [solution, setSolution] = useState<ReturnType<typeof validateNRU> | null>(null);
   const [feedback, setFeedback] = useState<string[]>([]);
   const [nruInputMade, setNruInputMade] = useState(false);
+  const [nruStepCorrect, setNruStepCorrect] = useState(false);
 
   const generateAccessSequence = (length: number, maxPage: number): number[] => {
     return Array.from({ length }, () => Math.floor(Math.random() * maxPage));
@@ -131,6 +132,7 @@ export default function PagingTrainer() {
     } else {
       setFeedback(["❌ Antwort ist falsch. Bitte überprüfe deine Eingaben."]);
     }
+    setNruStepCorrect(allCorrect);
   };
   
   
@@ -329,7 +331,7 @@ useEffect(() => {
                         }
                       }}
                     >
-                      ➡️ Nächster Schritt
+                      ➡️ Weiter
                     </button>
                     <div className="validation-message">
                       {fifoMessage && <p className={fifoStepCorrect ? "success-message" : "error-message"}>{fifoMessage}</p>}
@@ -414,7 +416,7 @@ useEffect(() => {
                                 }}
                                 className="drop-zone"
                               >
-                                {isInitialStep ? "-" : (f.page !== null ? f.page : "🡇")}
+                                {f.page !== null ? f.page : (isInitialStep ? "-" : "🡇")}
                               </td>
                               <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
                               <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
@@ -431,7 +433,23 @@ useEffect(() => {
                     <button onClick={validateStep} disabled={step === 0 || !nruInputMade}>
                       ✅ Überprüfen
                     </button>
-                    <button onClick={() => setStep(s => Math.min(accessSequence.length, s + 1))}>➡️ Weiter</button>
+                    <button
+                      onClick={() => {
+                        if (step === 0) {
+                          // Schritt 0 darf immer weitergehen
+                          setStep(s => Math.min(accessSequence.length, s + 1));
+                          setNruStepCorrect(false); // Zurücksetzen, da noch nicht überprüft
+                        } else if (nruStepCorrect) {
+                          setStep(s => Math.min(accessSequence.length, s + 1));
+                          setNruStepCorrect(false);
+                        } else {
+                          alert("Bitte zuerst den aktuellen Schritt korrekt lösen.");
+                        }
+                      }}
+                      disabled={step === 0 ? false : !nruStepCorrect}
+                    >
+                      ➡️ Weiter
+                    </button>
                   </div>
                   <div className="validation-message">
                     {feedback.map((line, i) => (
