@@ -111,30 +111,29 @@ export default function PagingTrainer() {
 
   const validateStep = () => {
     if (!solution || step === 0) return;
-
+  
     const expected = solution.metaHistory?.[step - 1] || [];
     const actual = userHistory[step] || [];
-    const messages: string[] = [];
-
+  
+    let allCorrect = true;
+  
     for (let i = 0; i < frameCount; i++) {
       const e = expected[i];
       const a = actual[i];
       if (e.page !== a.page || e.R !== a.R || e.M !== a.M) {
-        messages.push(`❌ Frame ${i + 1}: erwartet Seite ${e.page}, R=${e.R}, M=${e.M}`);
+        allCorrect = false;
+        break;
       }
     }
-
-    if (messages.length === 0) {
-      const feedbackLines = solution.feedback?.filter(line =>
-        line.startsWith(`Schritt ${step}:`)
-      ) || [];
-
-      messages.push(`✅ Schritt ${step}: korrekt!`);
-      messages.push(...feedbackLines);
+  
+    if (allCorrect) {
+      setFeedback(["✅ Richtig! Du kannst zum nächsten Schritt."]);
+    } else {
+      setFeedback(["❌ Antwort ist falsch. Bitte überprüfe deine Eingaben."]);
     }
-
-    setFeedback(messages);
   };
+  
+  
 
   const currentFrames = mode === "NRU" ? userHistory[step] || [] : [];
   const isInitialStep = step === 0;
@@ -434,8 +433,21 @@ useEffect(() => {
                     </button>
                     <button onClick={() => setStep(s => Math.min(accessSequence.length, s + 1))}>➡️ Weiter</button>
                   </div>
-                  <div className="feedback-box">
-                    {feedback.map((line, i) => <p key={i} className={line.includes("R-Bits wurden") ? "bit-reset-info" : ""}>{line}</p>)}
+                  <div className="validation-message">
+                    {feedback.map((line, i) => (
+                      <p
+                        key={i}
+                        className={
+                          line.startsWith("✅")
+                            ? "success-message"
+                            : line.startsWith("❌")
+                            ? "error-message"
+                            : "bit-reset-info"
+                        }
+                      >
+                        {line}
+                      </p>
+                    ))}
                   </div>
                 </>
               )}
