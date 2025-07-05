@@ -44,6 +44,7 @@ export default function PagingTrainer() {
   const [userHistory, setUserHistory] = useState<FrameMeta[][]>([]);
   const [solution, setSolution] = useState<ReturnType<typeof validateNRU> | null>(null);
   const [feedback, setFeedback] = useState<string[]>([]);
+  const [nruInputMade, setNruInputMade] = useState(false);
 
   const generateAccessSequence = (length: number, maxPage: number): number[] => {
     return Array.from({ length }, () => Math.floor(Math.random() * maxPage));
@@ -183,6 +184,16 @@ export default function PagingTrainer() {
 
   setCheckingFifo(false);
 };
+
+useEffect(() => {
+  if (mode === "NRU" && step > 0) {
+    const inputMade = userHistory[step]?.some(f => f.page !== null);
+    setNruInputMade(!!inputMade);
+  } else {
+    setNruInputMade(false);
+  }
+}, [userHistory, step, mode]);
+
   
   
 
@@ -418,7 +429,9 @@ export default function PagingTrainer() {
 
                   <div className="step-controls">
                     <button onClick={() => setStep(s => Math.max(0, s - 1))}>⬅️ Zurück</button>
-                    <button onClick={validateStep} disabled={step === 0}>✅ Überprüfen</button>
+                    <button onClick={validateStep} disabled={step === 0 || !nruInputMade}>
+                      ✅ Überprüfen
+                    </button>
                     <button onClick={() => setStep(s => Math.min(accessSequence.length, s + 1))}>➡️ Weiter</button>
                   </div>
                   <div className="feedback-box">
