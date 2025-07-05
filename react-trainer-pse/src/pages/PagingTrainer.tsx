@@ -4,6 +4,19 @@ import { MainLayout } from "../layouts/MainLayout";
 import { Leaderboard } from "../components/Leaderboard";
 import { validateFIFO, validateNRU, calculateNRUClass } from "../utils/pagingAlgorithms";
 
+
+const PageCard = ({ page }: { page: number }) => (
+  <div
+    className="page-card"
+    draggable
+    onDragStart={(e) => e.dataTransfer.setData("text/plain", String(page))}
+  >
+    {page}
+  </div>
+);
+
+
+
 export default function PagingTrainer() {
   type FrameMeta = {
     page: number | null;
@@ -215,6 +228,15 @@ export default function PagingTrainer() {
                   ))}
                 </div>
               </div>
+              <div className="page-pool">
+                <h4>Seiten</h4>
+                <div className="page-pool-grid">
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <PageCard key={i} page={i} />
+                  ))}
+                </div>
+                <p className="drag-hint">📌 Ziehe eine Seite auf ein Frame-Feld, um sie dort einzufügen. Klicke erneut auf das Feld, um sie zu entfernen.</p>
+              </div>
             </div>
 
             <div className="layout-right">
@@ -249,29 +271,30 @@ export default function PagingTrainer() {
                               />
                             </td>
                           )}
-                          <td>
-                          <input
-                            type="number"
-                            min={0}
-                            max={9}
-                            value={row[fifoStep] ?? ""}
-                            className={`table-input ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
-                            onChange={(e) => {
-                              const value = e.target.value === "" ? null : Number(e.target.value);
+                          <td
+                            onClick={() => {
                               setTableData(prev => {
                                 const updated = [...prev];
                                 updated[rowIdx] = [...updated[rowIdx]];
-                                updated[rowIdx][fifoStep] = value;
-                            
-                                // Prüfe hier direkt updated
-                                const inputMade = updated.some(row => row[fifoStep] !== null && row[fifoStep] !== undefined);
-                                setFifoInputMade(inputMade);
-                            
+                                updated[rowIdx][fifoStep] = null;
                                 return updated;
                               });
                             }}
-                            
-                          />
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
+                              if (!isNaN(droppedPage)) {
+                                setTableData(prev => {
+                                  const updated = [...prev];
+                                  updated[rowIdx] = [...updated[rowIdx]];
+                                  updated[rowIdx][fifoStep] = droppedPage;
+                                  return updated;
+                                });
+                              }
+                            }}
+                            className={`table-input drop-zone ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
+                          >
+                            {tableData[rowIdx]?.[fifoStep] ?? "🡇"}
                           </td>
                         </tr>
                       ))}
@@ -370,7 +393,19 @@ export default function PagingTrainer() {
                           {currentFrames.map((f, idx) => (
                             <tr key={idx}>
                               <td>#{idx + 1}</td>
-                              <td><input type="number" value={f.page ?? ""} disabled={isInitialStep} onChange={(e) => updateFrame(idx, "page", Number(e.target.value))} /></td>
+                              <td
+                                onClick={() => {
+                                  if (!isInitialStep) updateFrame(idx, "page", null);
+                                }}
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={(e) => {
+                                  const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
+                                  if (!isNaN(droppedPage)) updateFrame(idx, "page", droppedPage);
+                                }}
+                                className="drop-zone"
+                              >
+                                {isInitialStep ? "-" : (f.page !== null ? f.page : "🡇")}
+                              </td>
                               <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
                               <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
                               <td>{calculateNRUClass(f.R, f.M)}</td>

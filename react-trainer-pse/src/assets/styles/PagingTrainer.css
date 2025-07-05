@@ -193,6 +193,44 @@
     font-weight: bold;
   }
   
+  .page-pool-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .page-card {
+    width: 32px;
+    height: 32px;
+    background-color: #ccc;
+    text-align: center;
+    line-height: 32px;
+    border-radius: 4px;
+    cursor: grab;
+    font-weight: bold;
+  }
+  .drop-zone {
+    min-width: 40px;
+    height: 32px;
+    border: 2px dashed #aaa;
+    text-align: center;
+    line-height: 32px;
+    background-color: #f8f8f8;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .drop-zone:hover {
+    background-color: #e0e0e0;
+  }
+
+  .drag-hint {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #555;
+    font-style: italic;
+  }
+  
+  
   
   /* ============================================
      Fortschrittsanzeige
