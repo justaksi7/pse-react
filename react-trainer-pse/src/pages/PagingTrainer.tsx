@@ -29,9 +29,11 @@ export default function PagingTrainer() {
     R: boolean;
     M: boolean;
   };
+  type Access = { page: number; write: boolean };
+  type AccessSequence = Access[]
 
   const [frameCount, setFrameCount] = useState(4);
-  const [accessSequence, setAccessSequence] = useState<number[]>([]);
+  const [accessSequence, setAccessSequence] = useState<AccessSequence>([]);
   const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
   const [reload] = useState(0);
 
@@ -53,18 +55,25 @@ export default function PagingTrainer() {
   const [nruInputMade, setNruInputMade] = useState(false);
   const [nruStepCorrect, setNruStepCorrect] = useState(false);
 
-  const generateAccessSequence = (length: number, maxPage: number): number[] => {
-    return Array.from({ length }, () => Math.floor(Math.random() * maxPage));
-  };
 
   const resetTrainer = useCallback(() => {
+ 
+    const generateAccessSequence = (length: number, maxPage: number): Access[] => {
+      return Array.from({ length }, () => ({
+        page: Math.floor(Math.random() * maxPage),
+        write: Math.random() < 0.5,
+      }));
+    };
+
     const initialFrames: FrameMeta[] = Array.from({ length: frameCount }, () => ({
       page: Math.floor(Math.random() * 10),
       R: Math.random() < 0.5,
       M: Math.random() < 0.5,
     }));
 
-    const sequence = generateAccessSequence(10, 10);
+    const sequence = generateAccessSequence(10, 10); // Access[]
+    const pageOnlySequence = sequence.map(s => s.page); // number[]
+
 
     if (mode === "NRU") {
       const history: FrameMeta[][] = [
@@ -79,7 +88,7 @@ export default function PagingTrainer() {
       const empty = Array.from({ length: frameCount }, () => Array.from({ length: 10 }, () => null));
       setTableData(empty);
       setErrorTable(empty.map(row => row.map(() => false)));
-      const solution = validateFIFO(sequence, frameCount);
+      const solution = validateFIFO(pageOnlySequence, frameCount);
       setFifoSolution(solution.expected);
       setFifoStep(0);
       setFifoStepCorrect(false);
@@ -145,7 +154,8 @@ export default function PagingTrainer() {
 
   const currentFrames = mode === "NRU" ? userHistory[step] || [] : [];
   const isInitialStep = step === 0;
-  const currentAccess = accessSequence[step - 1];
+  const currentAccess = accessSequence[step - 1] as Access;
+
 
   const handleModeSelection = (m: string) => {
     if (m === "FIFO" || m === "NRU") {
@@ -250,24 +260,25 @@ useEffect(() => {
                   <div>
                     <Label className="text-sm">Zugriffssequenz:</Label>
                     <div className="flex flex-wrap gap-2 mt-1">
-                      {accessSequence.map((page, idx) => (
-                        <div
-                          key={idx}
-                          className={`w-8 h-8 flex items-center justify-center rounded border text-xs font-medium ${
-                            mode === "NRU"
-                              ? idx + 1 === step
-                                ? "bg-primary text-white"
-                                : "bg-muted"
-                              : mode === "FIFO"
-                              ? idx === fifoStep
-                                ? "bg-primary text-white"
-                                : "bg-muted"
-                              : ""
-                          }`}
-                        >
-                          {page}
-                        </div>
-                      ))}
+                      {accessSequence.map((item, idx) => {
+                        const isActive =
+                          mode === "NRU"
+                            ? idx + 1 === step
+                            : mode === "FIFO"
+                            ? idx === fifoStep
+                            : false;
+                          const label = `${item.page}${mode === "NRU" ? (item.write ? "W" : "R") : ""}`;
+                        return (
+                          <div
+                            key={idx}
+                            className={`w-8 h-8 flex items-center justify-center rounded border text-xs font-medium ${
+                              isActive ? "bg-primary text-white" : "bg-muted"
+                            }`}
+                          >
+                            {label}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </CardContent>
@@ -399,11 +410,15 @@ useEffect(() => {
               {mode === "NRU" && (
                 <Card className="mt-2">
                   <CardHeader>
-                    <CardTitle>
-                      NRU – Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}
-                    </CardTitle>
+                  <CardTitle>
+                    NRU – Schritt {step}{" "}
+                    {step > 0 && currentAccess && (
+                      <>
+                        (Zugriff: Seite {currentAccess.page}, {currentAccess.write ? "Write" : "Read"})
+                      </>
+                    )}
+                  </CardTitle>
                   </CardHeader>
-
                   <CardContent className="flex flex-col gap-4">
 
                     {/* Hinweis bei R-Bit-Reset */}
@@ -531,6 +546,7 @@ useEffect(() => {
                         onClick={() => {
                           if (step === 0 || nruStepCorrect) {
                             setStep((s) => Math.min(accessSequence.length, s + 1));
+                            setFeedback([]);
                             setNruStepCorrect(false);
                           } else {
                             toast.error("Bitte zuerst den aktuellen Schritt korrekt lösen.");
