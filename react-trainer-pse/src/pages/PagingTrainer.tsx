@@ -3,17 +3,23 @@ import "../assets/styles/PagingTrainer.css";
 import { MainLayout } from "../layouts/MainLayout";
 import { Leaderboard } from "../components/Leaderboard";
 import { validateFIFO, validateNRU, calculateNRUClass } from "../utils/pagingAlgorithms";
-
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
 
 const PageCard = ({ page }: { page: number }) => (
   <div
-    className="page-card"
+    className="page-card cursor-move hover:scale-105 transition-transform duration-150 border rounded px-3 py-2 text-center bg-background shadow-sm"
     draggable
     onDragStart={(e) => e.dataTransfer.setData("text/plain", String(page))}
   >
     {page}
   </div>
 );
+
 
 
 
@@ -145,7 +151,7 @@ export default function PagingTrainer() {
     if (m === "FIFO" || m === "NRU") {
       setMode(m as "FIFO" | "NRU");
     } else {
-      alert(`🚧 Der Modus "${m}" ist noch nicht implementiert.`);
+      toast.warning(`Der Modus "${m}" ist noch nicht implementiert.`);
     }
   };
   
@@ -208,163 +214,240 @@ useEffect(() => {
 
         <div className="button-group">
           {['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (
-            <button
+            <Button
               key={m}
-              className={`mode-button ${mode === m ? "selected" : ""}`}
+              variant={mode === m ? "default" : "outline"}
               onClick={() => handleModeSelection(m)}
+              className="mr-2"
             >
               {m}
-            </button>
+            </Button>
           ))}
         </div>
-
+        
         {mode && (
           <div className="layout-split">
-            <div className="layout-left">
-              <div className="config">
-                <label>
-                  Anzahl Frames:
-                  <select value={frameCount} onChange={(e) => setFrameCount(Number(e.target.value))}>
-                    {[3, 4, 5, 6].map((count) => (
-                      <option key={count} value={count}>{count}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+            <div className="layout-left space-y-2">
+              <Card className="p-2">
+                <CardHeader className="py-0.5 px-1">
+                  <CardTitle className="text-base">Konfiguration</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-0.5 px-1 py-0.5 text-sm">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="frameCount" className="text-sm">Anzahl Frames:</Label>
+                    <select
+                      id="frameCount"
+                      value={frameCount}
+                      onChange={(e) => setFrameCount(Number(e.target.value))}
+                      className="border px-1 py-0.5 rounded text-sm"
+                    >
+                      {[3, 4, 5, 6].map((count) => (
+                        <option key={count} value={count}>{count}</option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="sequence-display">
-                <h3>Page Zugriffsequenz</h3>
-                <div className="access-sequence">
-                  {accessSequence.map((page, idx) => (
-                    <span key={idx} className={`access-cell ${idx + 1 === step ? "active" : ""}`}>{page}</span>
-                  ))}
-                </div>
-              </div>
-              <div className="page-pool">
-                <h4>Seiten</h4>
-                <div className="page-pool-grid">
-                  {Array.from({ length: 10 }, (_, i) => (
-                    <PageCard key={i} page={i} />
-                  ))}
-                </div>
-                <p className="drag-hint">📌 Ziehe eine Seite auf ein Frame-Feld, um sie dort einzufügen. Klicke erneut auf das Feld, um sie zu entfernen.</p>
-              </div>
+                  <div>
+                    <Label className="text-sm">Zugriffssequenz:</Label>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {accessSequence.map((page, idx) => (
+                        <div
+                          key={idx}
+                          className={`w-8 h-8 flex items-center justify-center rounded border text-xs font-medium ${
+                            mode === "NRU"
+                              ? idx + 1 === step
+                                ? "bg-primary text-white"
+                                : "bg-muted"
+                              : mode === "FIFO"
+                              ? idx === fifoStep
+                                ? "bg-primary text-white"
+                                : "bg-muted"
+                              : ""
+                          }`}
+                        >
+                          {page}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="p-1">
+                <CardHeader className="py-1 px-2">
+                  <CardTitle className="text-base">Seiten</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1 px-2 py-1">
+                  <div className="grid grid-cols-5 gap-1">
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <PageCard key={i} page={i} />
+                    ))}
+                  </div>
+                  <Separator />
+                  <p className="info-hint">
+                    📌 <strong>Hinweis:</strong> Ziehe eine Seite auf ein Frame-Feld, um sie einzufügen. Klicke erneut, um sie zu entfernen.
+                  </p>
+                </CardContent>
+              </Card>
             </div>
 
             <div className="layout-right">
-             {mode === "FIFO" && (
-                <div className="frame-table">
-                  <h3 className="table-title">Seitentabelle (FIFO – Schritt {fifoStep + 1} von {accessSequence.length})</h3>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Frame</th>
-                        {fifoStep > 0 && (
-                          <th>
-                            🔙 Vorheriger Zustand (Schritt {fifoStep})
-                          </th>
-                        )}
-                        <th>
-                          ✏️ Aktueller Zustand (Schritt {fifoStep + 1})
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tableData.map((row, rowIdx) => (
-                        <tr key={rowIdx}>
-                          <td>#{rowIdx + 1}</td>
+            {mode === "FIFO" && (
+                <Card className="w-full mt-4">
+                  <CardHeader>
+                    <CardTitle>
+                      Seitentabelle (FIFO – Schritt {fifoStep + 1} von {accessSequence.length})
+                    </CardTitle>
+                  </CardHeader>
+
+                  <CardContent>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr>
+                          <th className="text-left">Frame</th>
                           {fifoStep > 0 && (
-                            <td>
-                              <input
-                                type="text"
-                                readOnly
-                                value={row[fifoStep - 1] ?? "-"}
-                                className="readonly"
-                              />
-                            </td>
+                            <th className="text-left">🔙 Vorheriger Zustand (Schritt {fifoStep})</th>
                           )}
-                          <td
-                            onClick={() => {
-                              setTableData(prev => {
-                                const updated = [...prev];
-                                updated[rowIdx] = [...updated[rowIdx]];
-                                updated[rowIdx][fifoStep] = null;
-                                return updated;
-                              });
-                            }}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) => {
-                              const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
-                              if (!isNaN(droppedPage)) {
+                          <th className="text-left">✏️ Aktueller Zustand (Schritt {fifoStep + 1})</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tableData.map((row, rowIdx) => (
+                          <tr key={rowIdx}>
+                            <td>#{rowIdx + 1}</td>
+
+                            {fifoStep > 0 && (
+                              <td>
+                                <Input
+                                  type="text"
+                                  readOnly
+                                  value={row[fifoStep - 1] ?? "-"}
+                                  className="readonly"
+                                />
+                              </td>
+                            )}
+
+                            <td
+                              onClick={() => {
                                 setTableData(prev => {
                                   const updated = [...prev];
                                   updated[rowIdx] = [...updated[rowIdx]];
-                                  updated[rowIdx][fifoStep] = droppedPage;
+                                  updated[rowIdx][fifoStep] = null;
                                   return updated;
                                 });
-                              }
-                            }}
-                            className={`table-input drop-zone ${errorTable[rowIdx]?.[fifoStep] ? "input-error" : ""}`}
-                          >
-                            {tableData[rowIdx]?.[fifoStep] ?? "🡇"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              }}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) => {
+                                const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
+                                if (!isNaN(droppedPage)) {
+                                  setTableData(prev => {
+                                    const updated = [...prev];
+                                    updated[rowIdx] = [...updated[rowIdx]];
+                                    updated[rowIdx][fifoStep] = droppedPage;
+                                    return updated;
+                                  });
+                                  setFifoMessage(null);
+                                  setFifoStepCorrect(false);
+                                }
+                              }}
+                              className={`drop-zone border px-2 py-1 rounded cursor-pointer transition-all duration-100 hover:ring-2 hover:ring-accent ${
+                                errorTable[rowIdx]?.[fifoStep] ? "bg-red-100 border-red-500" : ""
+                              }`}
+                              
+                            >
+                              {tableData[rowIdx]?.[fifoStep] ?? "🡇"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </CardContent>
+                  <CardFooter className="flex flex-col items-start gap-3">
+                    <div className="flex gap-4">
+                      <Button
+                        onClick={checkCurrentFifoStep}
+                        disabled={!fifoInputMade || checkingFifo}
+                      >
+                        {checkingFifo ? "Prüfe..." : "✅ Überprüfen"}
+                      </Button>
 
-                  <div className="validation-controls">
-                  <button 
-                    onClick={checkCurrentFifoStep} 
-                    className="validate-button"
-                    disabled={!fifoInputMade || checkingFifo}
-                  >
-                    {checkingFifo ? "Prüfe..." : "✅ Überprüfen"}
-                  </button>
-                    <button
-                      onClick={() => {
-                        if (fifoStepCorrect) {
-                          setFifoStep((s) => Math.min(accessSequence.length - 1, s + 1));
-                          setFifoStepCorrect(false);
-                        } else {
-                          alert("Bitte zuerst den aktuellen Schritt korrekt lösen.");
-                        }
-                      }}
-                    >
-                      ➡️ Weiter
-                    </button>
-                    <div className="validation-message">
-                      {fifoMessage && <p className={fifoStepCorrect ? "success-message" : "error-message"}>{fifoMessage}</p>}
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          if (fifoStepCorrect) {
+                            setFifoStep((s) => Math.min(accessSequence.length - 1, s + 1));
+                            setFifoStepCorrect(false);
+                          } else {
+                            toast.error("Bitte zuerst den aktuellen Schritt korrekt lösen.");
+                          }
+                        }}
+                      >
+                        ➡️ Weiter
+                      </Button>
                     </div>
-                  </div>
-                </div>
+
+                    {fifoMessage && (
+                      <p className={fifoStepCorrect ? "text-green-600" : "text-red-600"}>
+                        {fifoMessage}
+                      </p>
+                    )}
+                  </CardFooter>
+                </Card>
               )}
+
               
               {mode === "NRU" && (
-                <>
-                  <h3>Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}</h3>
+                <Card className="mt-2">
+                  <CardHeader>
+                    <CardTitle>
+                      NRU – Schritt {step} {step > 0 && `(Zugriff: ${currentAccess})`}
+                    </CardTitle>
+                  </CardHeader>
 
-                  <div className="step-progress">
-                    {accessSequence.map((_, idx) => (
-                      <button
-                        key={idx}
-                        className={`step-button ${step === idx + 1 ? "active-step" : ""}`}
-                        onClick={() => setStep(idx + 1)}
-                      >
-                        {idx + 1}
-                      </button>
-                    ))}
-                  </div>
+                  <CardContent className="flex flex-col gap-4">
 
-                  {step > 1 && step % 4 === 1 && (
-                    <p className="bit-reset-info">⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!</p>
-                  )}
+                    {/* Hinweis bei R-Bit-Reset */}
+                    {step > 1 && step % 4 === 1 && (
+                      <p className="text-yellow-600 text-sm">
+                        ⚠️ Hinweis: R-Bits wurden vor diesem Schritt zurückgesetzt!
+                      </p>
+                    )}
 
-                  <div className="nru-dual-view">
-                    {step > 0 && (
-                      <div className="nru-table-wrapper">
-                        <h4>🔙 Vorheriger Zustand (Schritt {step - 1})</h4>
-                        <table className="nru-step-table readonly">
+                    {/* Tabellenansicht */}
+                    <div className="grid md:grid-cols-2 gap-6">
+                      {/* Vorheriger Zustand */}
+                      {step > 0 && (
+                        <div>
+                          <h4 className="font-semibold mb-2">🔙 Vorheriger Zustand (Schritt {step - 1})</h4>
+                          <table className="w-full text-sm border">
+                            <thead>
+                              <tr>
+                                <th>Frame</th>
+                                <th>Seite</th>
+                                <th>R</th>
+                                <th>M</th>
+                                <th>Klasse</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {userHistory[step - 1]?.map((f, idx) => (
+                                <tr key={idx}>
+                                  <td>#{idx + 1}</td>
+                                  <td>{f.page ?? "-"}</td>
+                                  <td>{f.R ? "1" : "0"}</td>
+                                  <td>{f.M ? "1" : "0"}</td>
+                                  <td>{calculateNRUClass(f.R, f.M)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+
+                      {/* Aktueller Zustand */}
+                      <div>
+                        <h4 className="font-semibold mb-2">✏️ Aktueller Zustand (Schritt {step})</h4>
+                        <table className="w-full text-sm border">
                           <thead>
                             <tr>
                               <th>Frame</th>
@@ -375,107 +458,118 @@ useEffect(() => {
                             </tr>
                           </thead>
                           <tbody>
-                            {userHistory[step - 1]?.map((f, idx) => (
+                            {currentFrames.map((f, idx) => (
                               <tr key={idx}>
                                 <td>#{idx + 1}</td>
-                                <td>{f.page ?? "-"}</td>
-                                <td>{f.R ? "1" : "0"}</td>
-                                <td>{f.M ? "1" : "0"}</td>
+                                <td
+                                  onClick={() => {
+                                    if (!isInitialStep) {
+                                      updateFrame(idx, "page", null);
+                                      setFeedback([]);
+                                      setNruStepCorrect(false);
+
+                                    }
+                                  }}
+                                  onDragOver={(e) => e.preventDefault()}
+                                  onDrop={(e) => {
+                                    const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
+                                    if (!isNaN(droppedPage)) {
+                                      updateFrame(idx, "page", droppedPage);
+                                      setFeedback([]);
+                                      setNruStepCorrect(false);
+                                    }
+                                  }}
+                                  className="drop-zone border px-2 py-1 rounded cursor-pointer"
+                                >
+                                  {f.page !== null ? f.page : (isInitialStep ? "-" : "🡇")}
+                                </td>
+                                <td>
+                                  <input
+                                    type="checkbox"
+                                    checked={f.R}
+                                    disabled={isInitialStep}
+                                    onChange={() => {
+                                      updateFrame(idx, "R", !f.R)
+                                      setFeedback([]);
+                                      setNruStepCorrect(false);
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="checkbox"
+                                    checked={f.M}
+                                    disabled={isInitialStep}
+                                    onChange={() => {
+                                      updateFrame(idx, "M", !f.M)
+                                      setFeedback([]);
+                                      setNruStepCorrect(false);
+                                    }}
+                                  />
+                                </td>
                                 <td>{calculateNRUClass(f.R, f.M)}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                    )}
-
-                    <div className="nru-table-wrapper">
-                      <h4>✏️ Aktueller Zustand (Schritt {step})</h4>
-                      <table className="nru-step-table">
-                        <thead>
-                          <tr>
-                            <th>Frame</th>
-                            <th>Seite</th>
-                            <th>R</th>
-                            <th>M</th>
-                            <th>Klasse</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {currentFrames.map((f, idx) => (
-                            <tr key={idx}>
-                              <td>#{idx + 1}</td>
-                              <td
-                                onClick={() => {
-                                  if (!isInitialStep) updateFrame(idx, "page", null);
-                                }}
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={(e) => {
-                                  const droppedPage = parseInt(e.dataTransfer.getData("text/plain"), 10);
-                                  if (!isNaN(droppedPage)) updateFrame(idx, "page", droppedPage);
-                                }}
-                                className="drop-zone"
-                              >
-                                {f.page !== null ? f.page : (isInitialStep ? "-" : "🡇")}
-                              </td>
-                              <td><input type="checkbox" checked={f.R} disabled={isInitialStep} onChange={() => updateFrame(idx, "R", !f.R)} /></td>
-                              <td><input type="checkbox" checked={f.M} disabled={isInitialStep} onChange={() => updateFrame(idx, "M", !f.M)} /></td>
-                              <td>{calculateNRUClass(f.R, f.M)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
                     </div>
-                  </div>
+                  </CardContent>
 
-                  <div className="step-controls">
-                    <button onClick={() => setStep(s => Math.max(0, s - 1))}>⬅️ Zurück</button>
-                    <button onClick={validateStep} disabled={step === 0 || !nruInputMade}>
-                      ✅ Überprüfen
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (step === 0) {
-                          // Schritt 0 darf immer weitergehen
-                          setStep(s => Math.min(accessSequence.length, s + 1));
-                          setNruStepCorrect(false); // Zurücksetzen, da noch nicht überprüft
-                        } else if (nruStepCorrect) {
-                          setStep(s => Math.min(accessSequence.length, s + 1));
-                          setNruStepCorrect(false);
-                        } else {
-                          alert("Bitte zuerst den aktuellen Schritt korrekt lösen.");
-                        }
-                      }}
-                      disabled={step === 0 ? false : !nruStepCorrect}
-                    >
-                      ➡️ Weiter
-                    </button>
-                  </div>
-                  <div className="validation-message">
-                    {feedback.map((line, i) => (
-                      <p
-                        key={i}
-                        className={
-                          line.startsWith("✅")
-                            ? "success-message"
-                            : line.startsWith("❌")
-                            ? "error-message"
-                            : "bit-reset-info"
-                        }
+                  <CardFooter className="flex flex-col items-start gap-4">
+                    {/* Steuerung */}
+                    <div className="flex gap-4">
+                      <Button onClick={() => setStep((s) => Math.max(0, s - 1))}>
+                        ⬅️ Zurück
+                      </Button>
+
+                      <Button onClick={validateStep} disabled={step === 0 || !nruInputMade}>
+                        ✅ Überprüfen
+                      </Button>
+
+                      <Button
+                        onClick={() => {
+                          if (step === 0 || nruStepCorrect) {
+                            setStep((s) => Math.min(accessSequence.length, s + 1));
+                            setNruStepCorrect(false);
+                          } else {
+                            toast.error("Bitte zuerst den aktuellen Schritt korrekt lösen.");
+                          }
+                        }}
+                        variant="outline"
                       >
-                        {line}
-                      </p>
-                    ))}
-                  </div>
-                </>
+                        ➡️ Weiter
+                      </Button>
+                    </div>
+
+                    {/* Feedback-Meldungen */}
+                    <div className="validation-message space-y-1">
+                      {feedback.map((line, i) => (
+                        <p
+                          key={i}
+                          className={
+                            line.startsWith("✅")
+                              ? "text-green-600"
+                              : line.startsWith("❌")
+                              ? "text-red-600"
+                              : "text-yellow-600"
+                          }
+                        >
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  </CardFooter>
+                </Card>
               )}
+
             </div>
           </div>
         )}
-
-        <div className="leaderboard">
+      </div>  '
+      
+      <div className="leaderboard">
           <Leaderboard reloadTrigger={reload} table="paging" />
-        </div>
       </div>
     </MainLayout>
   );
