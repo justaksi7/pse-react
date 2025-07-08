@@ -219,7 +219,7 @@ export default function PagingTrainer() {
     }
     if (allCorrect) {
       setFeedback(["✅ Richtig! Du kannst zum nächsten Schritt."]);
-      if (step === 1) {
+      if (step === 10) {
         handleSuccess();
       }
     } else {
@@ -257,7 +257,7 @@ export default function PagingTrainer() {
   
     if (allCorrect) {
       setFifoMessage("✅ Richtig! Du kannst zum nächsten Schritt.");
-      if (fifoStep === 1) {
+      if (fifoStep === 9) {
         handleSuccess();
       }
     } else {
