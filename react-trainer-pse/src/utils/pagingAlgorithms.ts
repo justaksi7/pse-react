@@ -49,6 +49,14 @@ export function validateFIFO(
   return { expected, feedback, pageFaults };
 }
 
+type Access = { page: number; write: boolean };
+export const generateAccessSequence = (length: number, maxPage: number): Access[] => {
+  return Array.from({ length }, () => ({
+    page: Math.floor(Math.random() * maxPage),
+    write: Math.random() < 0.5,
+  }));
+};
+
 export function calculateNRUClass(R: boolean, M: boolean): number {
   if (!R && !M) return 0;
   if (!R && M) return 1;
@@ -136,6 +144,14 @@ export function validateNRU(
   }
 
   return { expected, feedback, pageFaults, metaHistory };
+}
+
+export function calculateScore(elapsedTime: number, attempts: number): number {
+  const baseScore = 100;
+  const timePenalty = elapsedTime * 0.5; // 0.5 points per second
+  const attemptPenalty = attempts * 25;   // 25 points per wrong attempt
+  const rawScore = baseScore - timePenalty - attemptPenalty;
+  return Math.max(Math.round(rawScore), 0); // Ensure score is not negative
 }
 
 

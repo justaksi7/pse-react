@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import "../assets/styles/PagingTrainer.css";
 import { MainLayout } from "../layouts/MainLayout";
-import { Leaderboard } from "../components/Leaderboard";
-import { validateFIFO, validateNRU, calculateNRUClass } from "../utils/pagingAlgorithms";
+import { validateFIFO, validateNRU, calculateNRUClass, generateAccessSequence, calculateScore } from "../utils/pagingAlgorithms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+
+import { SuccessModal } from "../components/SuccessModal";  
+import { Leaderboard } from "../components/Leaderboard";
+import { useLeaderboard } from "../hooks/useLeaderboard";
+import { useParams, useNavigate } from "react-router-dom";
 
 const PageCard = ({ page }: { page: number }) => (
   <div
@@ -20,10 +24,8 @@ const PageCard = ({ page }: { page: number }) => (
   </div>
 );
 
-
-
-
 export default function PagingTrainer() {
+
   type FrameMeta = {
     page: number | null;
     R: boolean;
@@ -32,10 +34,13 @@ export default function PagingTrainer() {
   type Access = { page: number; write: boolean };
   type AccessSequence = Access[]
 
+  const { token } = useParams();
+  const navigate = useNavigate();
+
   const [frameCount, setFrameCount] = useState(4);
   const [accessSequence, setAccessSequence] = useState<AccessSequence>([]);
   const [mode, setMode] = useState<"FIFO" | "NRU" | null>(null);
-  const [reload] = useState(0);
+  const [loadedFromToken, setLoadedFromToken] = useState(false);
 
   const [tableData, setTableData] = useState<(number | null)[][]>([]);
   const [errorTable, setErrorTable] = useState<boolean[][]>([]);
@@ -54,64 +59,128 @@ export default function PagingTrainer() {
   const [feedback, setFeedback] = useState<string[]>([]);
   const [nruInputMade, setNruInputMade] = useState(false);
   const [nruStepCorrect, setNruStepCorrect] = useState(false);
+  
 
-
-  const resetTrainer = useCallback(() => {
- 
-    const generateAccessSequence = (length: number, maxPage: number): Access[] => {
-      return Array.from({ length }, () => ({
-        page: Math.floor(Math.random() * maxPage),
-        write: Math.random() < 0.5,
-      }));
-    };
-
-    const initialFrames: FrameMeta[] = Array.from({ length: frameCount }, () => ({
-      page: Math.floor(Math.random() * 10),
-      R: Math.random() < 0.5,
-      M: Math.random() < 0.5,
-    }));
-
-    const sequence = generateAccessSequence(10, 10); // Access[]
-    const pageOnlySequence = sequence.map(s => s.page); // number[]
-
-
-    if (mode === "NRU") {
-      const history: FrameMeta[][] = [
-        initialFrames.map(f => ({ ...f })),
-        ...Array.from({ length: 10 }, () => Array.from({ length: frameCount }, () => ({ page: null, R: false, M: false })))
-      ];
-
-      setUserHistory(history);
-      setSolution(validateNRU(sequence, frameCount, initialFrames));
-      setStep(0);
-    } else {
-      const empty = Array.from({ length: frameCount }, () => Array.from({ length: 10 }, () => null));
-      setTableData(empty);
-      setErrorTable(empty.map(row => row.map(() => false)));
-      const solution = validateFIFO(pageOnlySequence, frameCount);
-      setFifoSolution(solution.expected);
-      setFifoStep(0);
-      setFifoStepCorrect(false);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [score, setScore] = useState<number | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [timeNeeded, setTimeNeeded] = useState("");
+  const [taskToken, setTaskToken] = useState<string | null>(null);
+  const { leaderboardData, handleSaveScore, reload } = useLeaderboard("paging");
+  
+  const decodeToken = (rawToken: string) => {
+    try {
+      const decoded = atob(rawToken);
+      const parsed = JSON.parse(decoded);
+      return parsed;
+    } catch {
+      toast.error("Ungültiger Token in der URL.");
+      return null;
     }
-    
-    setAccessSequence(sequence);
-    setFeedback([]);
-  }, [frameCount, mode]);
+  };
+
+  const generateToken = (data: {
+    accessSequence: AccessSequence;
+    frameCount: number;
+    mode: "FIFO" | "NRU";
+  }) => {
+    return btoa(JSON.stringify(data));
+  };
+
+
+  const resetTrainer = useCallback(
+    (initialData?: { accessSequence: AccessSequence; frameCount: number; mode: "FIFO" | "NRU" }) => {
+      const actualFrameCount = initialData?.frameCount ?? frameCount;
+      const sequence = initialData?.accessSequence ?? generateAccessSequence(10, 10);
+      const selectedMode = initialData?.mode ?? mode;
+
+      const pageOnlySequence = sequence.map((s) => s.page);
+      setAccessSequence(sequence);
+      setFrameCount(actualFrameCount);
+
+      if (selectedMode === "NRU") {
+        const initialFrames: FrameMeta[] = Array.from({ length: actualFrameCount }, () => ({
+          page: Math.floor(Math.random() * 10),
+          R: Math.random() < 0.5,
+          M: Math.random() < 0.5,
+        }));
+
+        const history: FrameMeta[][] = [
+          initialFrames.map((f) => ({ ...f })),
+          ...Array.from({ length: 10 }, () =>
+            Array.from({ length: actualFrameCount }, () => ({ page: null, R: false, M: false }))
+          ),
+        ];
+
+        setUserHistory(history);
+        setSolution(validateNRU(sequence, actualFrameCount, initialFrames));
+        setStep(0);
+      } else if (selectedMode === "FIFO") {
+        const empty = Array.from({ length: actualFrameCount }, () =>
+          Array.from({ length: 10 }, () => null)
+        );
+        setTableData(empty);
+        setErrorTable(empty.map((row) => row.map(() => false)));
+        const solution = validateFIFO(pageOnlySequence, actualFrameCount);
+        setFifoSolution(solution.expected);
+        setFifoStep(0);
+        setFifoStepCorrect(false);
+      }
+
+      setStartTime(Date.now());
+      setElapsedTime(0);
+      setScore(null);
+      setShowSuccessModal(false);
+      setLoadedFromToken(true);
+    },
+    [frameCount, mode]
+  );
+
+ const handleSuccess = () => {
+    const calculatedScore = calculateScore(elapsedTime, 0);
+    setScore(calculatedScore);
+    setSuccessMessage("Task solved correctly!");
+    setTimeNeeded(`${Math.floor(elapsedTime / 60)}:${elapsedTime % 60}`);
+
+    const token = generateToken({ accessSequence, frameCount, mode: mode! });
+    setTaskToken(token);
+
+    navigate(`/paging/${token}`, { replace: true });
+    setShowSuccessModal(true);
+  };
 
   useEffect(() => {
-    if (mode) resetTrainer();
-  }, [mode, resetTrainer]);
+    if (!loadedFromToken && token) {
+      const data = decodeToken(token);
+      if (data && data.mode && data.accessSequence && data.frameCount) {
+        setMode(data.mode);
+        resetTrainer({
+          accessSequence: data.accessSequence,
+          frameCount: data.frameCount,
+          mode: data.mode,
+        });
+      }
+    }
+  }, [token, loadedFromToken, resetTrainer]);
 
-  const updateFrame = <K extends keyof FrameMeta>(frameIdx: number, field: K, value: FrameMeta[K]) => {
-    setUserHistory(prev => {
-      const updated = [...prev];
-      const stepData = [...updated[step]];
-      const frame = { ...stepData[frameIdx], [field]: value };
-      stepData[frameIdx] = frame;
-      updated[step] = stepData;
-      return updated;
-    });
-  };
+  // Timer setup: when task starts
+  useEffect(() => {
+    if (startTime) {
+      const interval = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [startTime]);
+  
+
+  useEffect(() => {
+    if (mode && !token) {
+      resetTrainer();
+    }
+  }, [mode, resetTrainer, token]);
 
   useEffect(() => {
     // Prüfe, ob in der aktuellen Spalte (fifoStep) mindestens ein Wert eingegeben wurde
@@ -123,14 +192,21 @@ export default function PagingTrainer() {
     setFifoMessage(null);
     setFifoStepCorrect(false);
   }, [fifoStep]);
+
+  useEffect(() => {
+    if (mode === "NRU" && step > 0) {
+      const inputMade = userHistory[step]?.some(f => f.page !== null);
+      setNruInputMade(!!inputMade);
+    } else {
+      setNruInputMade(false);
+    }
+  }, [userHistory, step, mode]);
   
 
   const validateStep = () => {
     if (!solution || step === 0) return;
-  
     const expected = solution.metaHistory?.[step - 1] || [];
     const actual = userHistory[step] || [];
-  
     let allCorrect = true;
   
     for (let i = 0; i < frameCount; i++) {
@@ -141,16 +217,70 @@ export default function PagingTrainer() {
         break;
       }
     }
-  
     if (allCorrect) {
       setFeedback(["✅ Richtig! Du kannst zum nächsten Schritt."]);
+      if (step === 1) {
+        handleSuccess();
+      }
     } else {
       setFeedback(["❌ Antwort ist falsch. Bitte überprüfe deine Eingaben."]);
     }
     setNruStepCorrect(allCorrect);
   };
+
+  const checkCurrentFifoStep = async () => {
+    if (!fifoSolution) return;
   
+    setCheckingFifo(true);
+    setFifoMessage(null); 
   
+    await new Promise(res => setTimeout(res, 500));
+  
+    const correctCol = fifoSolution.map(row => row[fifoStep]);
+    const userCol = tableData.map(row => row[fifoStep]);
+    const newErrorTable = [...errorTable];
+    const errors: string[] = [];
+  
+    let allCorrect = true;
+  
+    for (let i = 0; i < frameCount; i++) {
+      const isCorrect = userCol[i] === correctCol[i];
+      newErrorTable[i][fifoStep] = !isCorrect;
+      if (!isCorrect) {
+        errors.push(`Frame ${i + 1}: erwartet ${correctCol[i]}, aber ${userCol[i]} eingegeben.`);
+        allCorrect = false;
+      }
+    }
+  
+    setErrorTable(newErrorTable);
+    setFifoStepCorrect(allCorrect);
+  
+    if (allCorrect) {
+      setFifoMessage("✅ Richtig! Du kannst zum nächsten Schritt.");
+      if (fifoStep === 1) {
+        handleSuccess();
+      }
+    } else {
+      setFifoMessage("❌ Antwort ist falsch. Bitte überprüfe deine Eingaben.");
+    }
+  
+    setCheckingFifo(false);
+  };
+
+  const updateFrame = <K extends keyof FrameMeta>(
+    frameIdx: number,
+    field: K,
+    value: FrameMeta[K]
+  ) => {
+    setUserHistory((prev) => {
+      const updated = [...prev];
+      const stepData = [...updated[step]];
+      const frame = { ...stepData[frameIdx], [field]: value };
+      stepData[frameIdx] = frame;
+      updated[step] = stepData;
+      return updated;
+    });
+  };
 
   const currentFrames = mode === "NRU" ? userHistory[step] || [] : [];
   const isInitialStep = step === 0;
@@ -164,59 +294,13 @@ export default function PagingTrainer() {
       toast.warning(`Der Modus "${m}" ist noch nicht implementiert.`);
     }
   };
-  
-
-  const checkCurrentFifoStep = async () => {
-  if (!fifoSolution) return;
-
-  setCheckingFifo(true);
-  setFifoMessage(null);  // Alte Nachricht löschen
-
-  await new Promise(res => setTimeout(res, 500));
-
-  const correctCol = fifoSolution.map(row => row[fifoStep]);
-  const userCol = tableData.map(row => row[fifoStep]);
-  const newErrorTable = [...errorTable];
-  const errors: string[] = [];
-
-  let allCorrect = true;
-
-  for (let i = 0; i < frameCount; i++) {
-    const isCorrect = userCol[i] === correctCol[i];
-    newErrorTable[i][fifoStep] = !isCorrect;
-    if (!isCorrect) {
-      errors.push(`Frame ${i + 1}: erwartet ${correctCol[i]}, aber ${userCol[i]} eingegeben.`);
-      allCorrect = false;
-    }
-  }
-
-  setErrorTable(newErrorTable);
-  setFifoStepCorrect(allCorrect);
-
-  if (allCorrect) {
-    setFifoMessage("✅ Richtig! Du kannst zum nächsten Schritt.");
-  } else {
-    setFifoMessage("❌ Antwort ist falsch. Bitte überprüfe deine Eingaben.");
-  }
-
-  setCheckingFifo(false);
-};
-
-useEffect(() => {
-  if (mode === "NRU" && step > 0) {
-    const inputMade = userHistory[step]?.some(f => f.page !== null);
-    setNruInputMade(!!inputMade);
-  } else {
-    setNruInputMade(false);
-  }
-}, [userHistory, step, mode]);
 
   
   
 
   return (
     <MainLayout
-      headerProps={{ onReset: resetTrainer, onNewTask: resetTrainer, elapsedTime: 0 }}
+      headerProps={{ onReset: resetTrainer, onNewTask: resetTrainer, elapsedTime: elapsedTime, }}
     >
       <div className="paging-trainer">
         <h1 className="title">Paging Trainer</h1>
@@ -408,7 +492,7 @@ useEffect(() => {
 
               
               {mode === "NRU" && (
-                <Card className="mt-2">
+                <Card className="mt-0 mb-0">
                   <CardHeader>
                   <CardTitle>
                     NRU – Schritt {step}{" "}
@@ -420,7 +504,14 @@ useEffect(() => {
                   </CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
-
+                     {/* Hinweis zum Umgang mit R- und M-Bits */}
+                      <div className="text-sm text-gray-800 mt-0.2 mb-0.2">
+                        <ul className="list-disc pl-1">
+                          <p> Wenn eine Seite ersetzt werden muss, wähle immer die Seite mit der <strong>niedrigsten Klasse</strong>. Die Klassen basieren auf den R- und M-Bits:</p>
+                          <strong>Lesezugriff:</strong> Setze nur das R-Bit (Read). M-Bit bleibt unverändert.<br></br>
+                          <strong>Schreibzugriff:</strong> Setze sowohl das R-Bit als auch das M-Bit (Modified), unabhängig von den aktuellen Werten im Speicher.
+                        </ul>
+                      </div>
                     {/* Hinweis bei R-Bit-Reset */}
                     {step > 1 && step % 4 === 1 && (
                       <p className="text-yellow-600 text-sm">
@@ -578,15 +669,34 @@ useEffect(() => {
                   </CardFooter>
                 </Card>
               )}
-
             </div>
           </div>
         )}
-      </div>  '
-      
-      <div className="leaderboard">
+
+          {/* Success Modal */}
+          <SuccessModal
+          isOpen={showSuccessModal}
+          onClose={() => setShowSuccessModal(false)}
+          onReset={resetTrainer}
+          onNewTask={resetTrainer}
+          successMessage={successMessage}
+          timeNeeded={timeNeeded}
+          score={score}
+          taskToken={taskToken ?? ""}
+          onSaveScore={async (scoreData) => {
+            await handleSaveScore(scoreData);
+          }}
+          showTokenShare={true}
+          leaderboardData={leaderboardData}
+        />
+
+        {/* Leaderboard */}
+        <div className="leaderboard">
           <Leaderboard reloadTrigger={reload} table="paging" />
+        </div>
+ 
       </div>
     </MainLayout>
+    
   );
 }

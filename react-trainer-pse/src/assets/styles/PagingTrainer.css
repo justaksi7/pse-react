@@ -5,7 +5,7 @@
    .paging-trainer {
     max-width: 1000px;
     margin: 0 auto;
-    padding: 1rem 1rem;
+    padding: 0.5rem 0.5rem; 
     text-align: center;
     font-family: "Segoe UI", sans-serif;
     background-color:rgb(255, 253, 253);
@@ -20,7 +20,7 @@
   
   .paging-trainer p.description {
     font-size: 1rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.6rem;
     color: #333;
   }
   
@@ -117,7 +117,7 @@ table tbody tr:nth-child(even) {
      ============================================ */
   
   .leaderboard {
-    margin-top: 3rem;
+    margin-top: 2rem;
   }
   
   /* ============================================

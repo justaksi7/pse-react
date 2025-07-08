@@ -23,6 +23,7 @@ function App() {
         <Route path="/deadlock" element={<DeadlockTrainer />} />
         <Route path="/deadlock/:token" element={<DeadlockTrainer />} />
         <Route path="/paging" element={<PagingTrainer />} />
+        <Route path="/paging/:token" element={<PagingTrainer />} />
         {/* Add other routes here */}
       </Routes>
     </BrowserRouter>
