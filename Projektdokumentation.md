@@ -769,6 +769,205 @@ The `HomePage` component is the landing page of the app. It provides an overview
 The `HomePage` is the entry point for users, providing a clear and attractive way to access all algorithm trainers in the app.
 
 
+# Documentation: `PagingTrainer.tsx`
+
+## Inhaltsverzeichnis
+
+1. [Einleitung](#einleitung)
+2. [Komponentenstruktur](#komponentenstruktur)
+3. [Modusauswahl (FIFO, NRU, ...)](#modusauswahl-fifo-nru-)
+4. [Konfigurationspanel](#konfigurationspanel)
+5. [Zugriffssequenzanzeige](#zugriffssequenzanzeige)
+6. [Seitenauswahl (PageCard)](#seitenauswahl-pagecard)
+7. [FIFO-Modus im Detail](#fifo-modus-im-detail)
+8. [NRU-Modus im Detail](#nru-modus-im-detail)
+9. [SuccessModal & Leaderboard](#successmodal--leaderboard)
+10. [State-Management und Hooks](#state-management-und-hooks)
+11. [Drag & Drop Verhalten](#drag--drop-verhalten)
+12. [Fehlermeldungen und Validierung](#fehlermeldungen-und-validierung)
+13. [Erweiterungsideen](#erweiterungsideen)
+
+---
+
+## Einleitung
+
+Der Paging Trainer simuliert das Verhalten von Seitenersetzungsalgorithmen (z. B. FIFO und NRU) in Betriebssystemen. Er erlaubt es, interaktiv Seiten in Frames zu ziehen, Bits zu setzen (NRU), Schritte zu überprüfen und Fortschritte zu speichern.
+
+Ziel ist ein didaktisches Tool mit Gamification-Ansatz: korrekte Lösungen, Scores, Zeitmessung und Leaderboard.
+
+---
+
+## Komponentenstruktur
+
+* `MainLayout`: Wrapper mit Header, Zeitsteuerung
+* `SuccessModal`: Modal nach erfolgreicher Lösung
+* `Leaderboard`: Anzeige der Bestenliste
+* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI-Komponenten
+* `PageCard`: Komponente für auswählbare Seiten (0–9)
+
+---
+
+## Modusauswahl (FIFO, NRU, ...)
+
+```tsx
+['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (...))
+```
+
+Beim Klick wird der entsprechende Zustand (`mode`) gesetzt. Nur bei aktivem Modus wird das Trainer-UI gerendert:
+
+```tsx
+{mode && <div className="layout-split">...</div>}
+```
+
+---
+
+## Konfigurationspanel
+
+Im linken Panel lässt sich konfigurieren:
+
+* Anzahl der Frames (`frameCount`): Auswahl 3–6
+* Zufällig generierte Zugriffssequenz (`accessSequence`)
+
+---
+
+## Zugriffssequenzanzeige
+
+Darstellung als horizontale Liste:
+
+* Für FIFO: aktueller Schritt ist `fifoStep`
+* Für NRU: aktueller Schritt ist `step` (1-basiert)
+* Anzeige mit Symbolen: `5W` (Seite 5, Write) oder `2R` (Seite 2, Read)
+
+---
+
+## Seitenauswahl (PageCard)
+
+Komponente `PageCard`: zeigt Zahlen 0–9
+
+* Drag-Source für das Ziehen auf Frame-Felder
+* Klick entfernt die Seite aus dem Frame (durch Rücksetzen auf `null`)
+
+---
+
+## FIFO-Modus im Detail
+
+### Tabelle:
+
+* Pro Frame eine Zeile
+* Zwei Spalten: Vorheriger Zustand (readonly) & aktueller Schritt (beschreibbar via Drop)
+
+### Validierung:
+
+* Button `✅ Überprüfen`: ruft `checkCurrentFifoStep()` auf
+* Zeigt Feedback (korrekt/fehlerhaft)
+* Button `➡️ Weiter`: nur aktiv, wenn vorheriger Schritt korrekt gelöst wurde
+
+### Logik:
+
+* Tabelle (`tableData`) ist ein Array von Arrays: `tableData[row][step]`
+* Frame wird durch Drop mit Seitenzahl befüllt
+* Falsche Eingaben werden über `errorTable[row][step]` rot markiert
+
+---
+
+## NRU-Modus im Detail
+
+### Aufbau:
+
+* Zwei Tabellen: Vorheriger Zustand (readonly) & Aktueller Zustand (editierbar)
+* Pro Frame werden folgende Felder angezeigt: Seite, R-Bit, M-Bit, Klasse (0–3)
+
+### Validierungslogik:
+
+* Richtiges Setzen von R/M-Bits nach Zugriff
+* Auswahl der Seite mit niedrigster Klasse zur Ersetzung
+* R-Bits werden alle 4 Schritte zurückgesetzt
+
+### Interaktion:
+
+* R/M-Bits über Checkbox steuerbar (außer im ersten Schritt)
+* Page-Zelle via Drop beschreibbar
+
+### Navigation:
+
+* Schritt zurück (`⬅️ Zurück`) immer möglich
+* Schritt vor (`➡️ Weiter`) nur bei korrekter Eingabe
+
+### Feedback:
+
+* Erfolg (✅), Fehler (❌) oder Hinweise (⚠️)
+* Anzeige unterhalb der Buttons
+
+---
+
+## SuccessModal & Leaderboard
+
+### SuccessModal:
+
+* Wird nach erfolgreicher Lösung von 10 Schritten angezeigt
+* Zeigt: Zeit, Score, Token (zum Teilen)
+* Benutzername kann eingegeben und Score gespeichert werden (`handleSaveScore`)
+
+### Leaderboard:
+
+* Am unteren Ende der Seite
+* Immer sichtbar
+* Holt sich Scores über Tabelle "paging"
+
+---
+
+## State-Management und Hooks
+
+### Relevante States:
+
+* `mode`, `frameCount`, `accessSequence`
+* FIFO: `fifoStep`, `tableData`, `errorTable`, `fifoMessage`, `fifoStepCorrect`
+* NRU: `step`, `currentFrames`, `userHistory`, `feedback`, `nruStepCorrect`
+* `showSuccessModal`, `score`, `taskToken`, `leaderboardData`
+
+### Zeitsteuerung:
+
+* `elapsedTime` (gestartet bei Aufgabengenerierung)
+* `timeNeeded` wird bei Erfolg gesetzt und in Modal angezeigt
+
+---
+
+## Drag & Drop Verhalten
+
+* Seiten-Elemente sind draggable (PageCard)
+* Frame-Zellen erlauben `onDrop`
+* Inhalt wird mit `dataTransfer.getData("text/plain")` übergeben
+* Beim Drop: Setzen der Seite im entsprechenden Frame-Feld
+* Rücksetzen durch Klick
+
+---
+
+## Fehlermeldungen und Validierung
+
+* Falsche Eingaben werden visuell hervorgehoben (z. B. rote Zelle)
+* Textuelles Feedback mit Icons ✅, ❌, ⚠️
+* Fortschritt blockiert, wenn aktuelle Eingabe nicht korrekt
+* Validierung erfolgt durch spezifische Logik (z. B. `checkCurrentFifoStep`, `validateStep`)
+
+---
+
+## Erweiterungsideen
+
+* Weitere Modi: LRU, Second Chance, Clock
+* Erklärende Tooltips zu Klassen, Algorithmen, Frames
+* Schrittweise Animationen zur Veranschaulichung
+* Exportfunktion für Lösungen
+* Benutzerkonten mit gespeicherten Ergebnissen
+* Dark Mode, Barrierefreiheit, Mobile UI-Optimierung
+
+---
+
+## Fazit
+
+Der Paging Trainer ist eine interaktive Lernkomponente zur Veranschaulichung von Seitenersetzungsstrategien. Die Kombination aus Drag & Drop, Validierung, Gamification und klarer UI macht ihn besonders geeignet für den didaktischen Einsatz an Hochschulen oder im Selbststudium.
+
+
+
 
 
 
