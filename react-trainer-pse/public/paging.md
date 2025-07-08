@@ -19,8 +19,6 @@ Lerne Schritt für Schritt, wie Seiten im Hauptspeicher geladen, ersetzt und ver
    - **FIFO**: Seitenverlauf in einer Tabelle eintragen.
    - **NRU**: Seiten + R-/M-Bits Schritt für Schritt bearbeiten.
 5. Mit **„Überprüfen“** erhältst du sofort Feedback zu deinen Eingaben.
-6. Bonus: Du kannst durch alle Schritte navigieren und lernen, wie sich der Zustand verändert.
-
 ---
 
 ## 📦 Modus: FIFO (First-In-First-Out)
@@ -98,9 +96,11 @@ Lerne Schritt für Schritt, wie Seiten im Hauptspeicher geladen, ersetzt und ver
 
 - **FIFO-Modus**: Konzentriere dich auf die Reihenfolge der Einlagerung.
 - **NRU-Modus**:
-  - R-Bits durch Zugriff setzen.
-  - M-Bits werden beim Ersetzen zufällig vergeben.
-  - Erinnere dich: R-Bits werden **alle 4 Schritte** zurückgesetzt.
+  - **R-Bits** werden durch **Zugriff** gesetzt:
+    - Bei **Lesezugriff** wird nur das **R-Bit** gesetzt.
+    - Bei **Schreibzugriff** werden sowohl das **R-Bit als auch das M-Bit** gesetzt (unabhängig von den aktuellen Werten im Speicher).
+  - **M-Bits** werden beim **Ersetzen** **zufällig vergeben**.
+  - Erinnere dich: **R-Bits werden alle 4 Schritte zurückgesetzt**.
 
 ---
 
