@@ -585,9 +585,12 @@ export default function DeadlockTrainer() {
           let endX, endY, arrowUnitX, arrowUnitY;
           
           if (needsCurve) {
-            // For curved edges, use a simplified approach
-            const midX = (fromNode.position.x + toNode.position.x) / 2;
-            const midY = (fromNode.position.y + toNode.position.y) / 2;
+            // Calculate exact curve parameters to match the edge rendering
+            const startX = fromNode.position.x + unitX * nodeRadius;
+            const startY = fromNode.position.y + unitY * nodeRadius;
+            
+            const midX = (startX + (toNode.position.x - unitX * nodeRadius)) / 2;
+            const midY = (startY + (toNode.position.y - unitY * nodeRadius)) / 2;
             const perpX = -unitY;
             const perpY = unitX;
             
@@ -631,25 +634,85 @@ export default function DeadlockTrainer() {
             
             const offsetX = perpX * baseOffset * offsetDir;
             const offsetY = perpY * baseOffset * offsetDir;
-            const curvePointX = midX + offsetX;
-            const curvePointY = midY + offsetY;
+            const controlX = midX + offsetX;
+            const controlY = midY + offsetY;
             
-            // Simplified approach: Use the direction from control point to target node
-            const controlToNodeDx = toNode.position.x - curvePointX;
-            const controlToNodeDy = toNode.position.y - curvePointY;
-            const controlToNodeLength = Math.sqrt(controlToNodeDx * controlToNodeDx + controlToNodeDy * controlToNodeDy);
+            // Define the exact same Bézier curve as in edge rendering
+            const curveStartX = startX;
+            const curveStartY = startY;
+            const curveEndX = toNode.position.x - unitX * nodeRadius;
+            const curveEndY = toNode.position.y - unitY * nodeRadius;
             
-            if (controlToNodeLength > 0) {
-              arrowUnitX = controlToNodeDx / controlToNodeLength;
-              arrowUnitY = controlToNodeDy / controlToNodeLength;
-              endX = toNode.position.x - arrowUnitX * nodeRadius;
-              endY = toNode.position.y - arrowUnitY * nodeRadius;
+            // Function to calculate point on quadratic Bézier curve at parameter t
+            const bezierPoint = (t: number) => {
+              const x = Math.pow(1-t, 2) * curveStartX + 2*(1-t)*t * controlX + Math.pow(t, 2) * curveEndX;
+              const y = Math.pow(1-t, 2) * curveStartY + 2*(1-t)*t * controlY + Math.pow(t, 2) * curveEndY;
+              return { x, y };
+            };
+            
+            // Function to calculate tangent (derivative) at parameter t
+            const bezierTangent = (t: number) => {
+              const x = 2*(1-t) * (controlX - curveStartX) + 2*t * (curveEndX - controlX);
+              const y = 2*(1-t) * (controlY - curveStartY) + 2*t * (curveEndY - controlY);
+              return { x, y };
+            };
+            
+            // Find the point on the curve that intersects with the node boundary
+            // We'll work backwards from t=1 to find where the curve intersects the circle
+            let bestT = 1.0;
+            const nodeCenter = { x: toNode.position.x, y: toNode.position.y };
+            
+            // Binary search for the exact intersection point with node boundary
+            let minT = 0.8; // Start search from near the end
+            let maxT = 1.0;
+            const tolerance = 0.001;
+            
+            for (let i = 0; i < 20; i++) { // Max 20 iterations for binary search
+              const t = (minT + maxT) / 2;
+              const point = bezierPoint(t);
+              const distToCenter = Math.sqrt(
+                Math.pow(point.x - nodeCenter.x, 2) + 
+                Math.pow(point.y - nodeCenter.y, 2)
+              );
+              
+              if (Math.abs(distToCenter - nodeRadius) < tolerance) {
+                bestT = t;
+                break;
+              } else if (distToCenter > nodeRadius) {
+                maxT = t;
+              } else {
+                minT = t;
+              }
+            }
+            
+            // Get the exact point and tangent at the intersection
+            const intersectionPoint = bezierPoint(bestT);
+            const tangent = bezierTangent(bestT);
+            const tangentLength = Math.sqrt(tangent.x * tangent.x + tangent.y * tangent.y);
+            
+            if (tangentLength > 0.001) {
+              arrowUnitX = tangent.x / tangentLength;
+              arrowUnitY = tangent.y / tangentLength;
+              endX = intersectionPoint.x;
+              endY = intersectionPoint.y;
             } else {
-              // Fallback to straight line direction
-              arrowUnitX = unitX;
-              arrowUnitY = unitY;
-              endX = toNode.position.x - unitX * nodeRadius;
-              endY = toNode.position.y - unitY * nodeRadius;
+              // Fallback: use direction from control point to node center
+              const controlToNodeDx = toNode.position.x - controlX;
+              const controlToNodeDy = toNode.position.y - controlY;
+              const controlToNodeLength = Math.sqrt(controlToNodeDx * controlToNodeDx + controlToNodeDy * controlToNodeDy);
+              
+              if (controlToNodeLength > 0) {
+                arrowUnitX = controlToNodeDx / controlToNodeLength;
+                arrowUnitY = controlToNodeDy / controlToNodeLength;
+                endX = toNode.position.x - arrowUnitX * nodeRadius;
+                endY = toNode.position.y - arrowUnitY * nodeRadius;
+              } else {
+                // Final fallback to straight line direction
+                arrowUnitX = unitX;
+                arrowUnitY = unitY;
+                endX = toNode.position.x - unitX * nodeRadius;
+                endY = toNode.position.y - unitY * nodeRadius;
+              }
             }
           } else {
             // For straight edges, use the original calculation
