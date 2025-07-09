@@ -585,7 +585,7 @@ export default function DeadlockTrainer() {
           let endX, endY, arrowUnitX, arrowUnitY;
           
           if (needsCurve) {
-            // For curved edges, calculate the arrow direction from the curve end point
+            // For curved edges, use a simplified approach
             const midX = (fromNode.position.x + toNode.position.x) / 2;
             const midY = (fromNode.position.y + toNode.position.y) / 2;
             const perpX = -unitY;
@@ -605,7 +605,6 @@ export default function DeadlockTrainer() {
             if (hasReverseEdge) {
               offsetDir = edge.type === 'allocation' ? -1 : 1;
             } else if (hasIntermediateNode && !hasOverlap) {
-              // Use the same logic as in edge rendering for consistency
               const testPointUp = { x: midX + perpX * baseOffset, y: midY + perpY * baseOffset };
               const testPointDown = { x: midX - perpX * baseOffset, y: midY - perpY * baseOffset };
               
@@ -635,15 +634,23 @@ export default function DeadlockTrainer() {
             const curvePointX = midX + offsetX;
             const curvePointY = midY + offsetY;
             
-            // Calculate direction from curve control point to target node
-            const curveDx = toNode.position.x - curvePointX;
-            const curveDy = toNode.position.y - curvePointY;
-            const curveLength = Math.sqrt(curveDx * curveDx + curveDy * curveDy);
-            arrowUnitX = curveDx / curveLength;
-            arrowUnitY = curveDy / curveLength;
+            // Simplified approach: Use the direction from control point to target node
+            const controlToNodeDx = toNode.position.x - curvePointX;
+            const controlToNodeDy = toNode.position.y - curvePointY;
+            const controlToNodeLength = Math.sqrt(controlToNodeDx * controlToNodeDx + controlToNodeDy * controlToNodeDy);
             
-            endX = toNode.position.x - arrowUnitX * nodeRadius;
-            endY = toNode.position.y - arrowUnitY * nodeRadius;
+            if (controlToNodeLength > 0) {
+              arrowUnitX = controlToNodeDx / controlToNodeLength;
+              arrowUnitY = controlToNodeDy / controlToNodeLength;
+              endX = toNode.position.x - arrowUnitX * nodeRadius;
+              endY = toNode.position.y - arrowUnitY * nodeRadius;
+            } else {
+              // Fallback to straight line direction
+              arrowUnitX = unitX;
+              arrowUnitY = unitY;
+              endX = toNode.position.x - unitX * nodeRadius;
+              endY = toNode.position.y - unitY * nodeRadius;
+            }
           } else {
             // For straight edges, use the original calculation
             arrowUnitX = unitX;
