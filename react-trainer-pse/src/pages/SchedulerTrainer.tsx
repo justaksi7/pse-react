@@ -8,7 +8,7 @@ import {
   verifyNonExecutedTasks,
   Task,
   calculateScore,
-} from "../utils/schedulerAlgorithm";
+} from "../trainer-business-logic/schedulerAlgorithm";
 import { MainLayout } from "../layouts/MainLayout";
 import "../assets/styles/SchedulerTrainer.css";
 import Modal from "../components/Modal";

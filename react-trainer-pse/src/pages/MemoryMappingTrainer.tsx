@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MainLayout } from "../layouts/MainLayout";
-import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../utils/memoryMappingAlgorithm";
+import { generateMemoryMappingTask, MemoryMappingTask, calculateScore } from "../trainer-business-logic/memoryMappingAlgorithm";
 import { Leaderboard } from "../components/Leaderboard";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

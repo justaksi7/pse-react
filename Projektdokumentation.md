@@ -6,7 +6,7 @@
 - **Database Solutions:**
   - Tested multiple database setups: local PostgreSQL via Docker, remote PostgreSQL, and MySQL. Ultimately, PostgreSQL with Drizzle ORM was chosen for its type safety, easy integration, and migration support.
 - **Frontend Stack:**
-  - Built with React and TypeScript for robust, maintainable code. Styling was done using Tailwind CSS and custom CSS for flexibility and modern UI.
+  - Built with React and TypeScript for robust, maintainable code. Styling was done using Tailwind CSS and custom CSS for flexibility and modern UI. Later we decided to use an open source component library for React callen ShadcnUI.
 - **Leaderboard Component:**
   - Iterated several times to achieve a modern, responsive, and easily extensible leaderboard. Explored both Tailwind and custom CSS for best results.
 - **API Design:**
@@ -14,7 +14,7 @@
 - **UI/UX:**
   - Initial drafts focused on clear separation of concerns (assets, components, layouts, pages). Refined structure for scalability and maintainability. Used modals for feedback and a consistent layout for all trainers.
 - **Project Structure Evolution:**
-  - The initial project structure was planned and visualized (see below). During implementation, the structure was refined to better support scalability and maintainability. For example, a `utils/` folder was added for algorithm logic, and the separation between components, layouts, and pages was clarified.
+  - The initial project structure was planned and visualized (see below). During implementation, the structure was refined to better support scalability and maintainability. For example, a `trainer-business-logic/` folder was added for algorithm logic, and the separation between components, layouts, and pages was clarified.
 
 ![Initial Structure](Drawing__1_.jpeg)
 
@@ -35,7 +35,7 @@
 
 - **Frontend:**
   - React (TypeScript): Interactive UI and state management.
-  - Tailwind CSS & custom CSS: Modern, responsive styling.
+  - Tailwind CSS & custom CSS: Modern, responsive styling. ShadcnUI was used later on in the our project.
   - Vite: Fast build tool and dev server.
 - **Backend:**
   - Node.js with Express.js: REST API.
@@ -70,24 +70,24 @@
 
 ### Frontend
 1. **Create a new trainer page** in `src/pages/` (e.g., `MyTaskTrainer.tsx`).
-2. **Add your algorithm logic** (generator, validator) in `src/utils/`.
+2. **Add your algorithm logic** (generator, validator) in `src/trainer-business-logic/`.
 3. **Use the `MainLayout` component** to wrap your page for consistent UI and features.
 4. **Integrate the Leaderboard component**:
    ```tsx
    <Leaderboard table="mytask" reloadTrigger={reload} />
    ```
 5. **Add a markdown explanation** for your task in `public/` (e.g., `mytask.md`).
-6. **Update navigation and constants** in `src/utils/constants.ts` and routing in `src/App.tsx`.
+6. **Update navigation and constants** in `src/trainer-business-logic/constants.ts` and routing in `src/App.tsx`.
 7. **Test**: Ensure task generation, validation, leaderboard, and explanations work as expected.
 
 ### Styling
-- Reuse or extend the existing CSS for new leaderboards and trainers.
-- Highlight top-3 scores using the `top-1`, `top-2`, `top-3` classes in your table rows.
+- ShadcnUI was used in this project for the styling. You can use predefined React-Components, themes, color modes and much more.
+- Visit the https://ui.shadcn.com/ to learn more about this open source react components library.
 
 ### Example: Adding a New Algorithm Trainer
 
 1. **Define the Algorithm Logic**
-   - Create a generator and validator in `src/utils/` (e.g., `myAlgorithm.ts`).
+   - Create a generator and validator in `src/trainer-business-logic/` (e.g., `myAlgorithm.ts`).
    - The generator creates random or parameterized tasks for the user to solve.
    - The validator checks if the user’s solution is correct.
 2. **Create the Algorithm Page**
@@ -124,7 +124,7 @@
    - Write a clear explanation of your algorithm in a markdown file (e.g., `public/myalgorithm.md`).
    - This file is shown in the UI when the user clicks the "Show explanation" button in the header.
 4. **Update Navigation and Constants**
-   - Add your new algorithm to the `algorithms` array in `src/utils/constants.ts` (for homepage visibility).
+   - Add your new algorithm to the `algorithms` array in `src/trainer-business-logic/constants.ts` (for homepage visibility).
    - Update the routing in `src/App.tsx` to include your new page.
 5. **Test Your Trainer**
    - Start the dev server and test your new trainer: tasks, timer, reset, explanations, leaderboard, etc.
@@ -173,6 +173,938 @@
 - New tasks can be added easily by following the steps above.
 - See the included diagrams for project structure and algorithm flow.
 
+### Extended Backend (database-api) documentation:
+
+### Folder structure: database-api
+
+```
+database-api/
+├── Dockerfile # Dockerfile for the backend API (container)
+├── docker-compose.yml # Docker compose file for building, starting and stopping the backend api
+├── package.json # package.json includes all node modules, scripts, dependencies etc.
+├── tsconfig.json # TypeScript config file.
+├── drizzle/  # Drizzle is an ORM library. This folder contains all database schemas, database connection configs and some SQL meta files.
+├── src/
+│   ├── index.ts # This is a very simplistic single file REST-API with only POST and GET methods to save scores and query scores from the database. See documentation below.
+│   ├── config/
+│   │   └── drizzle.config.ts # Config file for the Drizzle library to establish connection to the central h_da database.
+│   └── database/
+│       ├── index.ts # This file defines the final database properties and allow the migrations to hapeen using npm run db:migrate. The SQL-Migration files from the drizzle folder are imported to the specified database address (h_da central server in our case).
+│       └── schema/ # ALl different schemas for the different database tables. Defined in TypeScript for SQL Migrations with Drizzle.
+│           ├── banker.schema.ts
+│           ├── deadlock.schema.ts
+│           ├── index.ts # Finalized Database Schema combining all tables. This file is used to generate the SQL-Migration files using npm run db:generate.
+│           ├── memory.schema.ts
+│           └── scheduler.schema.ts
+```
+
+# REST-API Documentation for the backend aka database API: `src/index.ts`
+
+This is the main entry point for the Express backend of the `database-api`. It provides a REST API for leaderboard data, supporting dynamic table access, semester tagging, and entry deletion.
+
 ---
 
-_Last updated: 2025-06-01_
+# Endpoints
+
+# 1. **GET `/leaderboard/:table`**
+
+- **Description:** Returns all leaderboard entries for the specified table.
+- **Parameters:**  
+  - `:table` – Name of the table (`banker`, `memory`, `scheduler`, `deadlock`, ...)
+- **Response:**  
+  - `200 OK` – Array of leaderboard entries  
+  - `400 Bad Request` – Invalid table name  
+  - `500 Internal Server Error` – Error fetching data
+
+---
+
+# 2. **POST `/leaderboard/:table`**
+
+- **Description:** Inserts a new entry into the specified table. The current semester is automatically added.
+- **Parameters:**  
+  - `:table` – Name of the table
+- **Body:**  
+  - JSON object with leaderboard data (e.g. `{ "name": "Max", "points": 42 }`)
+- **Response:**  
+  - `201 Created` – Successfully inserted  
+  - `400 Bad Request` – Invalid table name  
+  - `500 Internal Server Error` – Error inserting data
+
+---
+
+# 3. **DELETE `/leaderboard/:table/:name`**
+
+- **Description:** Deletes an entry by name from the specified table.
+- **Parameters:**  
+  - `:table` – Name of the table  
+  - `:name` – Name of the entry to delete
+- **Response:**  
+  - `200 OK` – Successfully deleted  
+  - `400 Bad Request` – Invalid table name or no `name` column  
+  - `404 Not Found` – Entry not found  
+  - `500 Internal Server Error` – Error deleting entry
+
+---
+
+# Helper Functions
+
+# `getCurrentSemester()`
+- Returns the current semester as a string (`SS25` or `WS24`), based on the current date.
+
+---
+
+# Notes
+
+- Supported tables are managed in the `tableMap` object.
+- Each POST request automatically adds the current semester to the entry.
+- The API uses CORS and accepts JSON bodies.
+- Errors are returned with appropriate HTTP status codes and messages.
+
+---
+
+# Example Leaderboard Entry
+
+```json
+{
+  "name": "Max",
+  "points": 42,
+  "semester": "SS25"
+}
+```
+
+---
+
+# Start
+
+The server runs by default on port **3001**.
+
+```
+API running
+
+---
+```
+### Extended Frontend Documentation: REST-API, Folder Structure, Detailed Documentation of the components
+
+# Folder Structure: `react-trainer-pse`
+
+This project is a React + TypeScript + Vite application for interactive OS algorithm training.  
+Below is a documentation of the **relevant folders and files** (boilerplate, build, and node_modules are omitted).
+
+---
+
+```
+react-trainer-pse/
+├── components.json         # shadcn/ui config (component aliases, style, etc.)
+├── index.html              # Main HTML entry point for Vite
+├── nginx.conf              # Nginx config (for deployment, optional)
+├── package.json            # Project dependencies and scripts
+│
+├── tsconfig.json           # TypeScript config (root)
+├── tsconfig.app.json       # TypeScript config (app-specific)
+├── tsconfig.node.json      # TypeScript config (node-specific)
+├── vite.config.ts          # Vite build and alias configuration
+├── public/                 # Static assets and markdown explanations
+│   ├── bankers.md
+│   ├── deadlock.md
+│   ├── mapping.md
+│   ├── paging.md
+│   ├── scheduler.md
+│   └── vite.svg
+├── src/
+│   ├── App.tsx             # Main React app component (routing)
+│   ├── App.css             # Global styles (includes Tailwind and custom variables)
+│   ├── index.css           # Additional global styles
+│   ├── main.tsx            # React/Vite entry point
+│   ├── vite-env.d.ts       # Vite/TypeScript environment types
+│   ├── assets/
+│   │   ├── react.svg
+│   │   └── styles/         # Custom CSS for trainers and homepage
+│   ├── components/
+│   │   ├── AlgorithmCard.tsx
+│   │   ├── Header.tsx
+│   │   ├── Leaderboard.tsx
+│   │   ├── MarkdownViewer.tsx
+│   │   ├── Modal.tsx
+│   │   ├── SuccessModal.tsx
+│   │   └── ui/             # shadcn/ui components (Button, Card, etc.)
+│   ├── config/
+│   │   └── tailwind.config.ts # Tailwind CSS config (if not at root)
+│   ├── hooks/
+│   │   ├── useFetchLeaderboard.tsx
+│   │   ├── useFetchMarkdown.tsx
+│   │   ├── useLeaderboard.ts
+│   │   └── ...
+│   ├── layouts/
+│   │   └── MainLayout.tsx  # Main page layout (header, footer, etc.)
+│   ├── lib/
+│   │   └── utils.ts        # Utility functions (e.g., cn for classnames)
+│   ├── pages/
+│   │   ├── BankerTrainer.tsx
+│   │   ├── DeadlockTrainer.tsx
+│   │   ├── HomePage.tsx
+│   │   ├── MemoryMappingTrainer.tsx
+│   │   ├── PagingTrainer.tsx
+│   │   └── SchedulerTrainer.tsx
+│   ├── trainer-business-logic/
+│   │   ├── bankerAlgorithm.ts
+│   │   ├── constants.ts
+│   │   ├── deadlockAlgorithm.ts
+│   │   ├── memoryMappingAlgorithm.ts
+│   │   ├── pagingAlgorithms.ts
+│   │   └── schedulerAlgorithm.ts
+```
+
+---
+
+## Key Folders & Files
+
+- **public/**  
+  Contains markdown files for in-app explanations and static assets.
+
+- **src/components/**  
+  Shared React components (UI, modals, markdown viewer, leaderboard, etc.).
+  - **ui/**: shadcn/ui components (Button, Card, etc.)
+
+- **src/pages/**  
+  Main trainer pages for each algorithm (Banker, Paging, Scheduler, Deadlock, Memory Mapping + Home).
+
+- **src/layouts/**  
+  Layout components (e.g., `MainLayout.tsx` for consistent header/footer).
+
+- **src/hooks/**  
+  Custom React hooks for data fetching and leaderboard logic.
+
+- **src/trainer-business-logic/**  
+  Algorithm implementations and constants.
+
+- **src/lib/utils.ts**  
+  Utility functions (e.g., `cn` for class name merging).
+
+- **src/assets/styles/**  
+  Custom CSS for trainers and the homepage.
+
+---
+
+## Routing
+
+- All main pages are routed via `src/App.tsx` using React Router.
+
+---
+
+## Styling
+
+- Uses Tailwind CSS (see `App.css`, `tailwind.config.ts`, and custom styles in `src/assets/styles/`).
+- shadcn/ui for consistent UI components.
+
+---
+
+## Data & Leaderboard
+
+- Leaderboard and markdown explanations are fetched from the backend and markdown files in `public/`.
+
+---
+
+# Component Structure of each single trainer page:
+
+```
+<MainLayout headerProps={...}>
+  < Component or multiple components for the bussines logic of the trainer page
+    Note that every page has its own reqirements for the bussines logic because
+    Every page implenets a different trainer exercise therefore needs different components aka logic />
+  <SuccessModal ... />
+  <Modal ... />
+  <Leaderboard reloadTrigger={reload} table="banker" />
+</MainLayout>
+```
+
+# Documentation: `src/components/` (Main Directory)
+
+This documentation covers all main components in the `src/components/` directory (excluding the `ui/` subfolder).  
+Each section describes the component's purpose, props, and main functions.
+
+---
+
+## `AlgorithmCard.tsx`
+
+**Purpose:**  
+Displays a card for an algorithm on the homepage, including its title, description, and a link to start the corresponding trainer.
+
+**Props:**  
+- `title` (string): The algorithm's name.
+- `description` (string): Short description of the algorithm.
+- `link` (string): Route to the trainer page.
+
+**Main Functions:**  
+- Renders a styled card using Shadcn UI's `Card` components.
+- Contains a button (Shadcn UI) that navigates to the algorithm's trainer page.
+- It is used only on the HomePage.
+
+---
+
+## `Header.tsx`
+
+**Purpose:**  
+Header bar for trainer pages. Shows the app title, timer, and action buttons (reset, new task, show/hide explanation).
+
+**Props:**  
+- `onReset` (function): Callback to reset the current task.
+- `onNewTask` (function): Callback to generate a new task.
+- `elapsedTime` (number): Elapsed time in seconds.
+
+**Main Functions:**  
+- Uses React state to toggle the explanation section.
+- Fetches markdown explanation using the `useFetchMarkdown` hook.
+- Renders:
+  - App title (as a link)
+  - Timer (using the `Timer` component)
+  - Buttons for "Reset Task", "Show/Hide Explanation", and "New Task"
+  - (If toggled) a markdown explanation using `MarkdownViewer`
+- Uses Shadcn UI `Card`, `Button`, and `Separator` for layout and style.
+
+---
+
+## `Leaderboard.tsx`
+
+**Purpose:**  
+Displays a leaderboard table for a given algorithm/table.
+
+**Props:**  
+- `reloadTrigger` (any): Changes to this prop trigger a reload of the leaderboard data.
+- `table` (string, optional): Name of the leaderboard table (e.g., "banker", "memory").
+
+**Main Functions:**  
+- Fetches leaderboard data from the backend API when mounted or when `reloadTrigger` changes.
+- Sorts entries by score (descending).
+- Renders a table with columns: Rank, Name, Score, Semester.
+- Uses Shadcn UI `Card` for layout.
+
+---
+
+## `MarkdownViewer.tsx`
+
+**Purpose:**  
+Renders markdown content as formatted HTML.
+
+**Props:**  
+- `markdown` (string): The markdown content to render.
+
+**Main Functions:**  
+- Uses the `react-markdown` library to parse and render markdown.
+- Supports GitHub-flavored markdown and syntax highlighting for code blocks.
+- Used to display explanations and documentation within the app.
+
+---
+
+## `MatrixTable.tsx`
+
+**Purpose:**  
+(Placeholder or not implemented)  
+Intended for rendering matrices (e.g., for Banker's or Deadlock algorithms) as tables.  
+Currently empty or not in use.
+
+---
+
+## `Modal.tsx`
+
+**Purpose:**  
+Custom modal dialog for warnings, confirmations, or additional information.
+
+**Props:**  
+- `isOpen` (boolean): Whether the modal is visible.
+- `onClose` (function): Callback to close the modal.
+- `children`: Modal content.
+
+**Main Functions:**  
+- Handles open/close state.
+- Closes on ESC key or click outside the modal.
+- Renders children inside a modal overlay.
+- Used for warning dialogs (e.g., invalid token).
+
+---
+
+## `SuccessModal.tsx`
+
+**Purpose:**  
+Modal dialog shown after successfully solving a task.
+
+**Props:**  
+- `isOpen` (boolean): Whether the modal is visible.
+- `onClose` (function): Callback to close the modal.
+- `onReset` (function): Callback to reset the task.
+- `onNewTask` (function): Callback to generate a new task.
+- `successMessage` (string): Message to display on success.
+- `timeNeeded` (string): Time taken to solve the task.
+- `score` (number): User's score.
+- `taskToken` (string): Encoded task token for sharing.
+- `onSaveScore` (function): Callback to save the score to the leaderboard.
+- `showTokenShare` (boolean): Whether to show the token sharing UI.
+- `leaderboardData` (array): Current leaderboard data.
+
+**Main Functions:**  
+- Displays success message, time, and score.
+- Allows user to copy/share the task token.
+- Provides input to save the score to the leaderboard.
+- Shows the updated leaderboard after saving.
+- Uses Shadcn UI `Dialog`, `Card`, `Button`, `Input`, and `Separator` for layout.
+
+---
+
+## `Timer.tsx`
+
+**Purpose:**  
+Displays a running timer in `mm:ss` format.
+
+**Props:**  
+- `onTick` (function, optional): Callback called every second.
+- `onComplete` (function, optional): Callback when timer completes (if a limit is set).
+- `startValue` (number, optional): Initial value in seconds.
+
+**Main Functions:**  
+- Uses React state and `setInterval` to update the timer every second.
+- Calls `onTick` and `onComplete` as appropriate.
+- Renders the formatted time.
+
+---
+## Subfolder: `ui/`
+
+Contains [Shadcn UI](https://ui.shadcn.com/) components used throughout the app:
+- `button.tsx` – Button component
+- `card.tsx` – Card component
+- `dialog.tsx` – Dialog/modal component
+- `input.tsx` – Input field component
+- `separator.tsx` – Visual separator
+- `table.tsx` – Table component
+
+> **Note:** These are standard Shadcn UI components, styled with Tailwind CSS and used for consistent UI across the app.
+
+---
+
+# Documentation: `src/hooks/`
+
+This folder contains custom React hooks for data fetching and leaderboard logic.  
+Below is a detailed documentation for each file, including purpose, parameters, and main functions.
+
+---
+
+## `useFetchLeaderboard.tsx`
+
+**Purpose:**  
+Fetches leaderboard data from the backend API for a given table and reload trigger.
+
+**Parameters:**  
+- `reloadTrigger` (any): When this value changes, the leaderboard is re-fetched.
+- `table` (string, default `"banker"`): The name of the leaderboard table to fetch.
+
+**Returns:**  
+- `leaderboard` (array): The fetched leaderboard data.
+
+**Main Functions:**  
+- Uses `useEffect` to fetch leaderboard data from `http://localhost:3001/leaderboard/{table}` whenever `reloadTrigger` or `table` changes.
+- Handles errors and logs them to the console.
+- Returns the leaderboard array for use in components.
+
+---
+
+## `useFetchMarkdown.tsx`
+
+**Purpose:**  
+Fetches and returns markdown content for the current route, used for explanations in the app.
+
+**Parameters:**  
+- `showExplanation` (boolean): If `true`, fetches the markdown file for the current page.
+
+**Returns:**  
+- `markdown` (string): The fetched markdown content, or a fallback message if not found.
+
+**Main Functions:**  
+- Uses `useLocation` from React Router to determine the current route.
+- When `showExplanation` is `true`, fetches the corresponding markdown file from the `/public` directory (e.g., `/bankers.md` for `/bankers` route).
+- Sets the markdown state with the fetched content, or a fallback message if the file is not found.
+
+---
+
+## `useLeaderboard.tsx`
+
+**Purpose:**  
+Manages leaderboard data and provides a function to save new scores for a given table.
+
+**Parameters:**  
+- `table` (string): The name of the leaderboard table to use.
+
+**Returns:**  
+- `leaderboardData` (array): The current leaderboard data for the table.
+- `handleSaveScore` (function): Function to save a new score to the backend.
+- `reload` (number): A counter that increments when the leaderboard should be re-fetched.
+
+**Main Functions:**  
+- Uses `useEffect` to fetch leaderboard data from `http://localhost:3001/leaderboard/{table}` when `table` or `reload` changes.
+- `handleSaveScore`: Sends a POST request to save a new score. On success, increments `reload` to trigger a re-fetch.
+- Handles errors and logs them to the console.
+
+---
+
+**Summary Table**
+
+| Hook                  | Purpose                                 | Main Return Values                |
+|-----------------------|-----------------------------------------|-----------------------------------|
+| useFetchLeaderboard   | Fetch leaderboard data for a table      | leaderboard (array)               |
+| useFetchMarkdown      | Fetch markdown explanation for a route  | markdown (string)                 |
+| useLeaderboard        | Manage leaderboard data and saving      | leaderboardData, handleSaveScore,
+
+
+# Documentation: `src/trainer-business-logic/`
+
+This folder contains the core algorithm logic and constants for the various trainers in the app.
+
+---
+
+## Files
+
+- **bankerAlgorithm.ts**  
+  Implements the Banker's Algorithm logic, including task generation, need matrix calculation, safe sequence checking, and scoring.
+
+- **constants.ts**  
+  Defines shared constants (e.g., algorithm metadata) used across the app.
+
+- **deadlockAlgorithm.ts**  
+  Contains logic for generating and evaluating deadlock detection tasks.
+
+- **memoryMappingAlgorithm.ts**  
+  Provides functions for generating memory mapping tasks and checking user solutions.
+
+- **pagingAlgorithms.ts**  
+  Implements logic for paging algorithms, such as FIFO and LRU, for the paging trainer.
+
+- **schedulerAlgorithm.ts**  
+  Contains logic for process scheduling algorithms (e.g., FCFS, SJF, RR) used in the scheduler trainer.
+
+---
+
+# Documentation of the different Pages in out application:
+
+# Documentation: `HomePage.tsx`
+
+The `HomePage` component is the landing page of the app. It provides an overview of all available algorithm trainers and allows users to navigate to each trainer.
+
+---
+
+## Purpose
+
+- Presents a visually appealing overview of all supported algorithms.
+- Allows users to select an algorithm and start practicing resource allocation, safety checking, and related concepts.
+- Uses Shadcn UI components for a modern, consistent look.
+
+---
+
+## Structure
+
+- **Header:**  
+  - App title ("Algorithm Trainer")
+  - Short description of the app's purpose
+  - Section title ("Process Scheduling and Resource Management")
+
+- **Main Content:**  
+  - Displays a responsive grid of cards, one for each algorithm.
+  - Each card shows:
+    - The algorithm's title
+    - A short description
+    - A "Start" button that navigates to the corresponding trainer page
+
+---
+
+## Key Components & Data
+
+- **Card, CardHeader, CardTitle, CardDescription, CardContent:**  
+  Shadcn UI components used to style each algorithm card.
+
+- **Button:**  
+  Shadcn UI button, styled and used as a wrapper for the navigation link.
+
+- **Link:**  
+  From `react-router-dom`, used for client-side navigation to the trainer pages.
+
+- **algorithms:**  
+  Imported from `@/trainer-business-logic/constants`.  
+  An array of algorithm objects, each with:
+  - `id`: Unique identifier
+  - `title`: Algorithm name
+  - `description`: Short description
+  - `link`: Route to the trainer page
+
+---
+
+## Example Card Rendering
+
+```tsx
+<Card key={algorithm.id}>
+  <CardHeader>
+    <CardTitle>{algorithm.title}</CardTitle>
+    <CardDescription>{algorithm.description}</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <Button asChild>
+      <Link to={algorithm.link}>Start</Link>
+    </Button>
+  </CardContent>
+</Card>
+```
+
+---
+
+## Styling
+
+- Uses Tailwind CSS utility classes for layout and spacing.
+- Responsive grid adapts to different screen sizes.
+
+---
+
+## Navigation
+
+- Clicking the "Start" button on a card navigates the user to the selected algorithm's trainer page using React Router.
+
+---
+
+## Summary
+
+The `HomePage` is the entry point for users, providing a clear and attractive way to access all algorithm trainers in the app.
+
+
+# Documentation: `PagingTrainer.tsx`
+
+## Inhaltsverzeichnis
+
+1. [Einleitung](#einleitung)
+2. [Komponentenstruktur](#komponentenstruktur)
+3. [Modusauswahl (FIFO, NRU, ...)](#modusauswahl-fifo-nru-)
+4. [Konfigurationspanel](#konfigurationspanel)
+5. [Zugriffssequenzanzeige](#zugriffssequenzanzeige)
+6. [Seitenauswahl (PageCard)](#seitenauswahl-pagecard)
+7. [FIFO-Modus im Detail](#fifo-modus-im-detail)
+8. [NRU-Modus im Detail](#nru-modus-im-detail)
+9. [SuccessModal & Leaderboard](#successmodal--leaderboard)
+10. [State-Management und Hooks](#state-management-und-hooks)
+11. [Drag & Drop Verhalten](#drag--drop-verhalten)
+12. [Fehlermeldungen und Validierung](#fehlermeldungen-und-validierung)
+13. [Erweiterungsideen](#erweiterungsideen)
+
+---
+
+## Einleitung
+
+Der Paging Trainer simuliert das Verhalten von Seitenersetzungsalgorithmen (z. B. FIFO und NRU) in Betriebssystemen. Er erlaubt es, interaktiv Seiten in Frames zu ziehen, Bits zu setzen (NRU), Schritte zu überprüfen und Fortschritte zu speichern.
+
+Ziel ist ein didaktisches Tool mit Gamification-Ansatz: korrekte Lösungen, Scores, Zeitmessung und Leaderboard.
+
+---
+
+## Komponentenstruktur
+
+* `MainLayout`: Wrapper mit Header, Zeitsteuerung
+* `SuccessModal`: Modal nach erfolgreicher Lösung
+* `Leaderboard`: Anzeige der Bestenliste
+* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI-Komponenten
+* `PageCard`: Komponente für auswählbare Seiten (0–9)
+
+---
+
+## Modusauswahl (FIFO, NRU, ...)
+
+```tsx
+['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (...))
+```
+
+Beim Klick wird der entsprechende Zustand (`mode`) gesetzt. Nur bei aktivem Modus wird das Trainer-UI gerendert:
+
+```tsx
+{mode && <div className="layout-split">...</div>}
+```
+
+---
+
+## Konfigurationspanel
+
+Im linken Panel lässt sich konfigurieren:
+
+* Anzahl der Frames (`frameCount`): Auswahl 3–6
+* Zufällig generierte Zugriffssequenz (`accessSequence`)
+
+---
+
+## Zugriffssequenzanzeige
+
+Darstellung als horizontale Liste:
+
+* Für FIFO: aktueller Schritt ist `fifoStep`
+* Für NRU: aktueller Schritt ist `step` (1-basiert)
+* Anzeige mit Symbolen: `5W` (Seite 5, Write) oder `2R` (Seite 2, Read)
+
+---
+
+## Seitenauswahl (PageCard)
+
+Komponente `PageCard`: zeigt Zahlen 0–9
+
+* Drag-Source für das Ziehen auf Frame-Felder
+* Klick entfernt die Seite aus dem Frame (durch Rücksetzen auf `null`)
+
+---
+
+## FIFO-Modus im Detail
+
+### Tabelle:
+
+* Pro Frame eine Zeile
+* Zwei Spalten: Vorheriger Zustand (readonly) & aktueller Schritt (beschreibbar via Drop)
+
+### Validierung:
+
+* Button `✅ Überprüfen`: ruft `checkCurrentFifoStep()` auf
+* Zeigt Feedback (korrekt/fehlerhaft)
+* Button `➡️ Weiter`: nur aktiv, wenn vorheriger Schritt korrekt gelöst wurde
+
+### Logik:
+
+* Tabelle (`tableData`) ist ein Array von Arrays: `tableData[row][step]`
+* Frame wird durch Drop mit Seitenzahl befüllt
+* Falsche Eingaben werden über `errorTable[row][step]` rot markiert
+
+---
+
+## NRU-Modus im Detail
+
+### Aufbau:
+
+* Zwei Tabellen: Vorheriger Zustand (readonly) & Aktueller Zustand (editierbar)
+* Pro Frame werden folgende Felder angezeigt: Seite, R-Bit, M-Bit, Klasse (0–3)
+
+### Validierungslogik:
+
+* Richtiges Setzen von R/M-Bits nach Zugriff
+* Auswahl der Seite mit niedrigster Klasse zur Ersetzung
+* R-Bits werden alle 4 Schritte zurückgesetzt
+
+### Interaktion:
+
+* R/M-Bits über Checkbox steuerbar (außer im ersten Schritt)
+* Page-Zelle via Drop beschreibbar
+
+### Navigation:
+
+* Schritt zurück (`⬅️ Zurück`) immer möglich
+* Schritt vor (`➡️ Weiter`) nur bei korrekter Eingabe
+
+### Feedback:
+
+* Erfolg (✅), Fehler (❌) oder Hinweise (⚠️)
+* Anzeige unterhalb der Buttons
+
+---
+
+## SuccessModal & Leaderboard
+
+### SuccessModal:
+
+* Wird nach erfolgreicher Lösung von 10 Schritten angezeigt
+* Zeigt: Zeit, Score, Token (zum Teilen)
+* Benutzername kann eingegeben und Score gespeichert werden (`handleSaveScore`)
+
+### Leaderboard:
+
+* Am unteren Ende der Seite
+* Immer sichtbar
+* Holt sich Scores über Tabelle "paging"
+
+---
+
+## State-Management und Hooks
+
+### Relevante States:
+
+* `mode`, `frameCount`, `accessSequence`
+* FIFO: `fifoStep`, `tableData`, `errorTable`, `fifoMessage`, `fifoStepCorrect`
+* NRU: `step`, `currentFrames`, `userHistory`, `feedback`, `nruStepCorrect`
+* `showSuccessModal`, `score`, `taskToken`, `leaderboardData`
+
+### Zeitsteuerung:
+
+* `elapsedTime` (gestartet bei Aufgabengenerierung)
+* `timeNeeded` wird bei Erfolg gesetzt und in Modal angezeigt
+
+---
+
+## Drag & Drop Verhalten
+
+* Seiten-Elemente sind draggable (PageCard)
+* Frame-Zellen erlauben `onDrop`
+* Inhalt wird mit `dataTransfer.getData("text/plain")` übergeben
+* Beim Drop: Setzen der Seite im entsprechenden Frame-Feld
+* Rücksetzen durch Klick
+
+---
+
+## Fehlermeldungen und Validierung
+
+* Falsche Eingaben werden visuell hervorgehoben (z. B. rote Zelle)
+* Textuelles Feedback mit Icons ✅, ❌, ⚠️
+* Fortschritt blockiert, wenn aktuelle Eingabe nicht korrekt
+* Validierung erfolgt durch spezifische Logik (z. B. `checkCurrentFifoStep`, `validateStep`)
+
+---
+
+## Erweiterungsideen
+
+* Weitere Modi: LRU, Second Chance, Clock
+* Erklärende Tooltips zu Klassen, Algorithmen, Frames
+* Schrittweise Animationen zur Veranschaulichung
+* Exportfunktion für Lösungen
+* Benutzerkonten mit gespeicherten Ergebnissen
+* Dark Mode, Barrierefreiheit, Mobile UI-Optimierung
+
+---
+
+## Fazit
+
+Der Paging Trainer ist eine interaktive Lernkomponente zur Veranschaulichung von Seitenersetzungsstrategien. Die Kombination aus Drag & Drop, Validierung, Gamification und klarer UI macht ihn besonders geeignet für den didaktischen Einsatz an Hochschulen oder im Selbststudium.
+
+# Documentation: `SchedulerTrainer.tsx`
+
+## Inhaltsverzeichnis
+
+- Einleitung
+- Komponentenstruktur
+- Hauptfunktionalitäten
+- State-Management
+- Algorithmus-Implementierung
+- Benutzerinteraktion
+- Validierung und Feedback
+- Erfolgsanzeige und Leaderboard
+- Zeitmanagement
+- Erweiterungsideen
+- Fazit
+
+## Einleitung
+
+Der Scheduler Trainer simuliert den Earliest Eligible Virtual Deadline First (EEVDF) Scheduling-Algorithmus, der in Betriebssystemen zur CPU-Zeitplanung verwendet wird.  
+Die Komponente ermöglicht es Benutzern, interaktiv Scheduling-Entscheidungen zu treffen und diese auf Korrektheit überprüfen zu lassen.
+
+## Komponentenstruktur
+
+- MainLayout: Wrapper-Komponente mit Header und Timer  
+- SuccessModal: Erfolgsmeldung nach Abschluss  
+- Leaderboard: Bestenliste der Highscores  
+- GanttChart: Visuelle Darstellung des Scheduling-Verlaufs  
+- Card-Komponenten: UI-Elemente aus ShadCN  
+- Modal: Dialog für Warnungen und Informationen  
+
+## Hauptfunktionalitäten
+
+### Task-Generierung
+
+- Automatische Generierung von Tasks mit zufälligen Eigenschaften  
+- Persistierung des aktuellen Zustands in URL-Parametern  
+
+### Scheduling-Simulation
+
+- Interaktive Auswahl des nächsten auszuführenden Tasks  
+- Verwaltung von Task-Eigenschaften:
+  - Lag  
+  - Virtual Deadline  
+  - Eligible-Status  
+  - Runs Next-Status  
+
+### Fortschrittsverfolgung
+
+- Protokollierung der ausgeführten Schritte  
+- Visualisierung im Gantt-Diagramm  
+
+## State-Management
+
+### Wichtige States
+
+- tasks: Array der aktuellen Tasks  
+- userOrder: Reihenfolge der vom Benutzer ausgewählten Tasks  
+- elapsedTime: Vergangene Zeit in Sekunden  
+- manualInputs: Benutzereingaben zu Task-Eigenschaften  
+- stepHistory: Verlauf der ausgeführten Schritte  
+- errorMessage: Aktuelle Fehlermeldung  
+
+### Initialisierung
+
+- Bei Start oder Token-Änderung wird der State aus der URL initialisiert  
+- Bei ungültigem Token wird eine neue Aufgabe generiert  
+
+## Algorithmus-Implementierung
+
+### EEVDF-Logik
+
+- Eligible Check: isTaskEligible() prüft, ob ein Task ausführbar ist  
+- Task Selection: isTaskExecutable() bestimmt den korrekten nächsten Task  
+- Value Validation: verifyTaskValues() prüft Lag und Virtual Deadline  
+- Score Calculation: calculateScore() berechnet die Punktzahl basierend auf Zeit und Versuchen  
+
+## Benutzerinteraktion
+
+### Eingabefelder
+
+- Numerische Eingaben für Lag und Virtual Deadline  
+- Checkboxen für Eligible- und Runs Next-Status  
+
+### Aktionen
+
+- Zeitschritt prüfen: Validiert die aktuelle Auswahl  
+- Eingaben zurücksetzen: Setzt alle Benutzereingaben zurück  
+- Neue Aufgabe: Generiert eine neue Aufgabenstellung  
+
+## Validierung und Feedback
+
+### Fehlererkennung
+
+- Falsche Task-Auswahl  
+- Inkonsistente Werte für Lag oder Virtual Deadline  
+- Falsche Eligible-Markierungen  
+
+### Feedback-Mechanismen
+
+- Visuelle Hervorhebung von Fehlern  
+- Textuelle Fehlermeldungen mit Emoji-Icons  
+- Fortschrittsanzeige (korrekte Schritte in Folge)  
+
+## Erfolgsanzeige und Leaderboard
+
+### SuccessModal
+
+Wird nach 5 korrekten Schritten in Folge angezeigt und zeigt:
+
+- Benötigte Zeit  
+- Erreichte Punktzahl  
+- Teilbaren Token  
+- Ermöglicht das Speichern des Scores  
+
+### Leaderboard
+
+- Anzeige der Bestenliste  
+- Automatische Aktualisierung bei neuen Einträgen  
+
+## Zeitmanagement
+
+### Timer-Funktionalität
+
+- Läuft während der Aufgabenbearbeitung  
+- Wird beim Erfolg angehalten  
+- Formatierte Anzeige (MM:SS)  
+
+## Erweiterungsideen
+
+- Erweiterte Visualisierungen des Scheduling-Verlaufs  
+- Detailliertere Erklärungen des Algorithmus  
+- Mehrere Schwierigkeitsgrade  
+- Schritt-für-Schritt-Anleitung für Anfänger  
+- Exportfunktion für Lösungen  
+- Dark Mode und verbesserte Barrierefreiheit  
+
+## Fazit
+
+Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis des EEVDF-Scheduling-Algorithmus.  
+Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
+
+

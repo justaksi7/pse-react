@@ -40,29 +40,30 @@ react-trainer-pse/
   │   ├── hooks/            # Custom React hooks (e.g., data fetching)
   │   ├── layouts/          # Main layout wrappers (MainLayout)
   │   ├── pages/            # Page components (BankerTrainer, MemoryMappingTrainer, etc.)
-  │   ├── utils/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
+  │   ├── trainer-business-logic/            # Algorithm logic and helpers (bankerAlgorithm, constants, etc.)
   ├── public/               # Static files and markdown explanations (bankers.md, mapping.md)
+
+database-api/  
   ├── drizzle/              # Database migrations
   ├── database-api/
   │   ├── src/
   │   │   ├── config/       # Drizzle config
   │   │   ├── database/     # Drizzle ORM schema and db config
-  │   │   │   ├── schema/   # Table schemas (banker, memory, scheduler)
+  │   │   │   ├── schema/   # Table schemas (banker, memory, scheduler etc.)
   │   │   └── index.ts      # Express API entry point
   │   ├── docker-compose.yml
   │   └── package.json
   ├── docker-compose.yml    # PostgreSQL setup (root-level for convenience)
   ├── nginx.conf            # Nginx config for SPA routing
   ├── package.json          # Project dependencies and scripts
-  ├── README.md             # Project documentation (quickstart, overview)
-  └── Projektdokumentation.md # Detailed project and design documentation
+
 ```
 
 - The structure separates backend (`database-api/`) and frontend (`react-trainer-pse/`) code.
 - All algorithm logic, trainers, and UI components are modular and easy to extend.
 - Markdown files in `public/` provide explanations for each algorithm, loaded dynamically in the UI.
 - Database migrations and schema live in `drizzle/` and `database-api/src/database/schema/`.
-- The root contains both quickstart (README.md) and detailed (Projektdokumentation.md) documentation.
+- The root contains (README.md) documentation.
 - **Note:** The project connects to a central PostgreSQL database hosted by Hochschule Darmstadt. You must be on the Hochschule network or connected via VPN (e.g., WireGuard) to access the database. The `docker-compose.yml` file is not required and should not be used unless you are explicitly running a local test database.
 
 ## Getting Started
@@ -121,8 +122,8 @@ The following diagram illustrates the flow of the Banker's Algorithm as implemen
 ## Further Documentation
 
 - See [`Projektdokumentation.md`](./Projektdokumentation.md) for all design decisions, technology rationale, result logs, and extension guides.
-- See [`src/utils/bankerAlgorithm.ts`](react-trainer-pse/src/utils/bankerAlgorithm.ts) for Banker's Algorithm logic.
-- See [`src/utils/memoryMappingAlgorithm.ts`](react-trainer-pse/src/utils/memoryMappingAlgorithm.ts) for Memory Mapping logic.
+- See [`src/trainer-business-logic/bankerAlgorithm.ts`](react-trainer-pse/src/trainer-business-logic/bankerAlgorithm.ts) for Banker's Algorithm logic.
+- See [`src/trainer-business-logic/memoryMappingAlgorithm.ts`](react-trainer-pse/src/trainer-business-logic/memoryMappingAlgorithm.ts) for Memory Mapping logic.
 - See [`docker-compose.yml`](react-trainer-pse/docker-compose.yml) for the database setup.
 - See [`nginx.conf`](react-trainer-pse/nginx.conf) for web server configuration.
 

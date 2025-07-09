@@ -49,6 +49,14 @@ export function validateFIFO(
   return { expected, feedback, pageFaults };
 }
 
+type Access = { page: number; write: boolean };
+export const generateAccessSequence = (length: number, maxPage: number): Access[] => {
+  return Array.from({ length }, () => ({
+    page: Math.floor(Math.random() * maxPage),
+    write: Math.random() < 0.5,
+  }));
+};
+
 export function calculateNRUClass(R: boolean, M: boolean): number {
   if (!R && !M) return 0;
   if (!R && M) return 1;
@@ -57,7 +65,7 @@ export function calculateNRUClass(R: boolean, M: boolean): number {
 }
 
 export function validateNRU(
-  accessSequence: number[],
+  accessSequence: { page: number; write: boolean }[],
   frameCount: number,
   initialFrames: FrameMeta[]
 ): PagingValidationResult {
@@ -73,20 +81,23 @@ export function validateNRU(
   for (let step = 0; step < accessSequence.length; step++) {
     // Reset zuerst (vor Zugriff auf Schritt 4, 8, ...)
     if (step > 0 && step % 4 === 0) {
-      for (const f of frames) {
-        f.R = false;
-      }
+      for (const f of frames) f.R = false;
       feedback.push(`R-Bits wurden in Schritt ${step + 1} zurückgesetzt.`);
     }
 
-    const page = accessSequence[step];
+    const { page, write } = accessSequence[step];
     const pageInFrames = frames.find(f => f.page === page);
 
     if (pageInFrames) {
       pageInFrames.R = true;
-      feedback.push(`Schritt ${step + 1}: Seite ${page} ist bereits im Speicher → R=1 gesetzt.`);
+      if (write) pageInFrames.M = true;
+
+      feedback.push(
+        `Schritt ${step + 1}: Seite ${page} ist bereits im Speicher → R=1 gesetzt${write ? ", M=1 (Schreibzugriff)" : " (Lesezugriff)"}.`
+      );
     } else {
       pageFaults++;
+
       const classes = [[], [], [], []] as number[][];
 
       for (let i = 0; i < frames.length; i++) {
@@ -98,6 +109,7 @@ export function validateNRU(
           classes[0].push(i);
         }
       }
+
       let targetIndex = -1;
       let usedClass = -1;
 
@@ -108,12 +120,13 @@ export function validateNRU(
           break;
         }
       }
+
       if (targetIndex !== -1) {
         const replacedPage = frames[targetIndex].page;
         frames[targetIndex] = {
           page,
           R: true,
-          M: Math.random() < 0.5
+          M: write,
         };
 
         feedback.push(
@@ -132,4 +145,13 @@ export function validateNRU(
 
   return { expected, feedback, pageFaults, metaHistory };
 }
+
+export function calculateScore(elapsedTime: number, attempts: number): number {
+  const baseScore = 100;
+  const timePenalty = elapsedTime * 0.5; // 0.5 points per second
+  const attemptPenalty = attempts * 25;   // 25 points per wrong attempt
+  const rawScore = baseScore - timePenalty - attemptPenalty;
+  return Math.max(Math.round(rawScore), 0); // Ensure score is not negative
+}
+
 

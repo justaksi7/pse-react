@@ -6,6 +6,8 @@ import { scheduler } from '../src/database/schema/scheduler.schema';
 import { memory } from '../src/database/schema/memory.schema';
 import {eq} from "drizzle-orm";
 import { deadlock } from "./database/schema/deadlock.schema";
+import { paging } from '../src/database/schema/paging.schema';
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -17,6 +19,7 @@ const tableMap: Record<string, any> = {
   memory,
   scheduler,
   deadlock,
+  paging,
   // Add more tables here as needed
 };
 
