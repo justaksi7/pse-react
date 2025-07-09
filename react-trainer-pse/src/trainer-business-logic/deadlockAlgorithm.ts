@@ -68,16 +68,13 @@ export function generateDeadlockTask(): DeadlockTask {
     if (index < gridPositions.length) {
       const pos = gridPositions[index];
       
-      // Add slight randomness to avoid perfect alignment
-      const offsetX = (Math.random() - 0.5) * 20;
-      const offsetY = (Math.random() - 0.5) * 20;
-      
+      // Perfect grid alignment - no random offset
       nodes.push({
         id: nodeInfo.id,
         type: nodeInfo.type,
         position: {
-          x: pos.col * GRID_SIZE + 120 + offsetX,
-          y: pos.row * GRID_SIZE + 100 + offsetY
+          x: pos.col * GRID_SIZE + 120,
+          y: pos.row * GRID_SIZE + 100
         }
       });
     }

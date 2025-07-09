@@ -347,7 +347,7 @@ export default function DeadlockTrainer() {
         viewBox={`${minX} ${minY} ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* Render edges first (behind nodes) */}
+        {/* Render edge lines first (behind nodes) */}
         {task.edges.map((edge, index) => {
           const fromNode = task.nodes.find(n => n.id === edge.from);
           const toNode = task.nodes.find(n => n.id === edge.to);
@@ -366,49 +366,122 @@ export default function DeadlockTrainer() {
           const endX = toNode.position.x - unitX * nodeRadius;
           const endY = toNode.position.y - unitY * nodeRadius;
           
-          // Improved curve calculation to reduce edge crossings
-          const midX = (startX + endX) / 2;
-          const midY = (startY + endY) / 2;
-          const perpX = -unitY;
-          const perpY = unitX;
+          // Check if there's a reverse edge (bidirectional connection)
+          const hasReverseEdge = task.edges.some(e => e.from === edge.to && e.to === edge.from);
           
-          // Adaptive offset based on edge length and direction
-          const offsetDist = Math.min(40, length * 0.15);
+          // Check for any overlapping edges (same nodes but different directions or through intermediate nodes)
+          const overlappingEdges = task.edges.filter(e => 
+            (e.from === edge.from && e.to === edge.to) ||
+            (e.from === edge.to && e.to === edge.from)
+          );
           
-          // Different offset strategies based on edge type and position
-          let offsetDir = 1;
-          if (edge.type === 'allocation') {
-            offsetDir = -1; // Allocation edges curve opposite direction
-          }
+          // Check if any nodes are positioned along or near the edge path (intermediate nodes)
+          const hasIntermediateNode = task.nodes.some(node => {
+            if (node.id === edge.from || node.id === edge.to) return false;
+            
+            // Calculate distance from node to line segment (from -> to)
+            const A = node.position.x - fromNode.position.x;
+            const B = node.position.y - fromNode.position.y;
+            const C = dx;
+            const D = dy;
+            
+            const dot = A * C + B * D;
+            const lenSq = C * C + D * D;
+            
+            if (lenSq === 0) return false; // fromNode and toNode are the same
+            
+            const param = dot / lenSq;
+            
+            let xx, yy;
+            if (param < 0) {
+              xx = fromNode.position.x;
+              yy = fromNode.position.y;
+            } else if (param > 1) {
+              xx = toNode.position.x;
+              yy = toNode.position.y;
+            } else {
+              xx = fromNode.position.x + param * C;
+              yy = fromNode.position.y + param * D;
+            }
+            
+            const distanceToLine = Math.sqrt((node.position.x - xx) ** 2 + (node.position.y - yy) ** 2);
+            const nodeBuffer = nodeRadius + 15; // Extra buffer around nodes
+            
+            // Check if the node is close to the line and the projection point is between the endpoints
+            return distanceToLine < nodeBuffer && param > 0.1 && param < 0.9;
+          });
           
-          // Additional offset based on relative positions to reduce crossings
-          if (Math.abs(dx) > Math.abs(dy)) {
-            // Horizontal edge - curve vertically
-            offsetDir *= (dy > 0 ? 1 : -1);
+          const hasOverlap = overlappingEdges.length > 1 || hasReverseEdge;
+          const needsCurve = hasOverlap || hasIntermediateNode;
+          
+          let pathD;
+          if (needsCurve) {
+            // For connections that need curves, use curves to avoid overlap/intermediate nodes
+            const midX = (startX + endX) / 2;
+            const midY = (startY + endY) / 2;
+            const perpX = -unitY;
+            const perpY = unitX;
+            
+            // Adaptive offset based on edge length and whether it's for intermediate nodes or overlap
+            let baseOffset;
+            if (hasIntermediateNode && !hasOverlap) {
+              // Larger curve for intermediate nodes to clear them properly
+              baseOffset = Math.max(40, Math.min(80, length * 0.25));
+            } else {
+              // Standard curve for overlapping edges
+              baseOffset = Math.max(30, Math.min(60, length * 0.2));
+            }
+            
+            // Determine curve direction based on edge type and index to ensure different curves
+            let offsetDir = 1;
+            const edgeIndex = overlappingEdges.findIndex(e => e.from === edge.from && e.to === edge.to);
+            
+            if (hasReverseEdge) {
+              // For bidirectional edges, curve them in opposite directions
+              offsetDir = edge.type === 'allocation' ? -1 : 1;
+            } else if (hasIntermediateNode && !hasOverlap) {
+              // For intermediate node avoidance, choose direction that avoids most nodes
+              // Test both directions and choose the one with fewer nearby nodes
+              const testPointUp = { x: midX + perpX * baseOffset, y: midY + perpY * baseOffset };
+              const testPointDown = { x: midX - perpX * baseOffset, y: midY - perpY * baseOffset };
+              
+              const nodesNearUp = task.nodes.filter(n => {
+                const dist = Math.sqrt((n.position.x - testPointUp.x) ** 2 + (n.position.y - testPointUp.y) ** 2);
+                return dist < nodeRadius * 2;
+              }).length;
+              
+              const nodesNearDown = task.nodes.filter(n => {
+                const dist = Math.sqrt((n.position.x - testPointDown.x) ** 2 + (n.position.y - testPointDown.y) ** 2);
+                return dist < nodeRadius * 2;
+              }).length;
+              
+              offsetDir = nodesNearDown < nodesNearUp ? -1 : 1;
+            } else {
+              // For multiple edges in same direction, alternate curve directions
+              offsetDir = edgeIndex % 2 === 0 ? 1 : -1;
+            }
+            
+            // Additional offset based on relative positions to reduce visual clutter
+            if (Math.abs(dx) > Math.abs(dy)) {
+              // Horizontal-ish edge - curve vertically
+              offsetDir *= (toNode.position.y > fromNode.position.y ? 1 : -1);
+            } else {
+              // Vertical-ish edge - curve horizontally  
+              offsetDir *= (toNode.position.x > fromNode.position.x ? 1 : -1);
+            }
+            
+            const offsetX = perpX * baseOffset * offsetDir;
+            const offsetY = perpY * baseOffset * offsetDir;
+            
+            // Use quadratic Bézier curve for smooth curvature
+            pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
           } else {
-            // Vertical edge - curve horizontally  
-            offsetDir *= (dx > 0 ? 1 : -1);
+            // For single connections with no overlap and no intermediate nodes, use straight lines
+            pathD = `M ${startX} ${startY} L ${endX} ${endY}`;
           }
-          
-          const offsetX = perpX * offsetDist * offsetDir;
-          const offsetY = perpY * offsetDist * offsetDir;
-          const pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
-          
-          // Arrow head
-          const arrowSize = 14;
-          const arrowX1 = endX - arrowSize * unitX + arrowSize * unitY * 0.5;
-          const arrowY1 = endY - arrowSize * unitY - arrowSize * unitX * 0.5;
-          const arrowX2 = endX - arrowSize * unitX - arrowSize * unitY * 0.5;
-          const arrowY2 = endY - arrowSize * unitY + arrowSize * unitX * 0.5;
           
           return (
-            <g key={`edge-${index}`}> 
-              <path d={pathD} className={edgeClass} fill="none" />
-              <polygon
-                points={`${endX},${endY} ${arrowX1},${arrowY1} ${arrowX2},${arrowY2}`}
-                className={`edge-arrow ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`} 
-              />
-            </g>
+            <path key={`edge-line-${index}`} d={pathD} className={edgeClass} fill="none" />
           );
         })}
         
@@ -446,6 +519,222 @@ export default function DeadlockTrainer() {
                 {node.id}
               </text>
             </g>
+          );
+        })}
+
+        {/* Render arrow heads last (in foreground) */}
+        {task.edges.map((edge, index) => {
+          const fromNode = task.nodes.find(n => n.id === edge.from);
+          const toNode = task.nodes.find(n => n.id === edge.to);
+          if (!fromNode || !toNode) return null;
+          const isHighlighted = state.highlightedEdges.some(e => e.from === edge.from && e.to === edge.to);
+          const isCycle = showCycleAnimation.includes(edge.from) && showCycleAnimation.includes(edge.to);
+          
+          const dx = toNode.position.x - fromNode.position.x;
+          const dy = toNode.position.y - fromNode.position.y;
+          const length = Math.sqrt(dx * dx + dy * dy);
+          const unitX = dx / length;
+          const unitY = dy / length;
+          
+          // Check for overlapping edges and intermediate nodes to determine if this edge is curved
+          const hasReverseEdge = task.edges.some(e => e.from === edge.to && e.to === edge.from);
+          const overlappingEdges = task.edges.filter(e => 
+            (e.from === edge.from && e.to === edge.to) ||
+            (e.from === edge.to && e.to === edge.from)
+          );
+          
+          // Check if any nodes are positioned along or near the edge path (intermediate nodes)
+          const hasIntermediateNode = task.nodes.some(node => {
+            if (node.id === edge.from || node.id === edge.to) return false;
+            
+            // Calculate distance from node to line segment (from -> to)
+            const A = node.position.x - fromNode.position.x;
+            const B = node.position.y - fromNode.position.y;
+            const C = dx;
+            const D = dy;
+            
+            const dot = A * C + B * D;
+            const lenSq = C * C + D * D;
+            
+            if (lenSq === 0) return false; // fromNode and toNode are the same
+            
+            const param = dot / lenSq;
+            
+            let xx, yy;
+            if (param < 0) {
+              xx = fromNode.position.x;
+              yy = fromNode.position.y;
+            } else if (param > 1) {
+              xx = toNode.position.x;
+              yy = toNode.position.y;
+            } else {
+              xx = fromNode.position.x + param * C;
+              yy = fromNode.position.y + param * D;
+            }
+            
+            const distanceToLine = Math.sqrt((node.position.x - xx) ** 2 + (node.position.y - yy) ** 2);
+            const nodeBuffer = nodeRadius + 15; // Extra buffer around nodes
+            
+            // Check if the node is close to the line and the projection point is between the endpoints
+            return distanceToLine < nodeBuffer && param > 0.1 && param < 0.9;
+          });
+          
+          const hasOverlap = overlappingEdges.length > 1 || hasReverseEdge;
+          const needsCurve = hasOverlap || hasIntermediateNode;
+          
+          let endX, endY, arrowUnitX, arrowUnitY;
+          
+          if (needsCurve) {
+            // Calculate exact curve parameters to match the edge rendering
+            const startX = fromNode.position.x + unitX * nodeRadius;
+            const startY = fromNode.position.y + unitY * nodeRadius;
+            
+            const midX = (startX + (toNode.position.x - unitX * nodeRadius)) / 2;
+            const midY = (startY + (toNode.position.y - unitY * nodeRadius)) / 2;
+            const perpX = -unitY;
+            const perpY = unitX;
+            
+            // Use the same offset calculation as in the edge rendering
+            let baseOffset;
+            if (hasIntermediateNode && !hasOverlap) {
+              baseOffset = Math.max(40, Math.min(80, length * 0.25));
+            } else {
+              baseOffset = Math.max(30, Math.min(60, length * 0.2));
+            }
+            
+            let offsetDir = 1;
+            const edgeIndex = overlappingEdges.findIndex(e => e.from === edge.from && e.to === edge.to);
+            
+            if (hasReverseEdge) {
+              offsetDir = edge.type === 'allocation' ? -1 : 1;
+            } else if (hasIntermediateNode && !hasOverlap) {
+              const testPointUp = { x: midX + perpX * baseOffset, y: midY + perpY * baseOffset };
+              const testPointDown = { x: midX - perpX * baseOffset, y: midY - perpY * baseOffset };
+              
+              const nodesNearUp = task.nodes.filter(n => {
+                const dist = Math.sqrt((n.position.x - testPointUp.x) ** 2 + (n.position.y - testPointUp.y) ** 2);
+                return dist < nodeRadius * 2;
+              }).length;
+              
+              const nodesNearDown = task.nodes.filter(n => {
+                const dist = Math.sqrt((n.position.x - testPointDown.x) ** 2 + (n.position.y - testPointDown.y) ** 2);
+                return dist < nodeRadius * 2;
+              }).length;
+              
+              offsetDir = nodesNearDown < nodesNearUp ? -1 : 1;
+            } else {
+              offsetDir = edgeIndex % 2 === 0 ? 1 : -1;
+            }
+            
+            if (Math.abs(dx) > Math.abs(dy)) {
+              offsetDir *= (toNode.position.y > fromNode.position.y ? 1 : -1);
+            } else {
+              offsetDir *= (toNode.position.x > fromNode.position.x ? 1 : -1);
+            }
+            
+            const offsetX = perpX * baseOffset * offsetDir;
+            const offsetY = perpY * baseOffset * offsetDir;
+            const controlX = midX + offsetX;
+            const controlY = midY + offsetY;
+            
+            // Define the exact same Bézier curve as in edge rendering
+            const curveStartX = startX;
+            const curveStartY = startY;
+            const curveEndX = toNode.position.x - unitX * nodeRadius;
+            const curveEndY = toNode.position.y - unitY * nodeRadius;
+            
+            // Function to calculate point on quadratic Bézier curve at parameter t
+            const bezierPoint = (t: number) => {
+              const x = Math.pow(1-t, 2) * curveStartX + 2*(1-t)*t * controlX + Math.pow(t, 2) * curveEndX;
+              const y = Math.pow(1-t, 2) * curveStartY + 2*(1-t)*t * controlY + Math.pow(t, 2) * curveEndY;
+              return { x, y };
+            };
+            
+            // Function to calculate tangent (derivative) at parameter t
+            const bezierTangent = (t: number) => {
+              const x = 2*(1-t) * (controlX - curveStartX) + 2*t * (curveEndX - controlX);
+              const y = 2*(1-t) * (controlY - curveStartY) + 2*t * (curveEndY - controlY);
+              return { x, y };
+            };
+            
+            // Find the point on the curve that intersects with the node boundary
+            // We'll work backwards from t=1 to find where the curve intersects the circle
+            let bestT = 1.0;
+            const nodeCenter = { x: toNode.position.x, y: toNode.position.y };
+            
+            // Binary search for the exact intersection point with node boundary
+            let minT = 0.8; // Start search from near the end
+            let maxT = 1.0;
+            const tolerance = 0.001;
+            
+            for (let i = 0; i < 20; i++) { // Max 20 iterations for binary search
+              const t = (minT + maxT) / 2;
+              const point = bezierPoint(t);
+              const distToCenter = Math.sqrt(
+                Math.pow(point.x - nodeCenter.x, 2) + 
+                Math.pow(point.y - nodeCenter.y, 2)
+              );
+              
+              if (Math.abs(distToCenter - nodeRadius) < tolerance) {
+                bestT = t;
+                break;
+              } else if (distToCenter > nodeRadius) {
+                maxT = t;
+              } else {
+                minT = t;
+              }
+            }
+            
+            // Get the exact point and tangent at the intersection
+            const intersectionPoint = bezierPoint(bestT);
+            const tangent = bezierTangent(bestT);
+            const tangentLength = Math.sqrt(tangent.x * tangent.x + tangent.y * tangent.y);
+            
+            if (tangentLength > 0.001) {
+              arrowUnitX = tangent.x / tangentLength;
+              arrowUnitY = tangent.y / tangentLength;
+              endX = intersectionPoint.x;
+              endY = intersectionPoint.y;
+            } else {
+              // Fallback: use direction from control point to node center
+              const controlToNodeDx = toNode.position.x - controlX;
+              const controlToNodeDy = toNode.position.y - controlY;
+              const controlToNodeLength = Math.sqrt(controlToNodeDx * controlToNodeDx + controlToNodeDy * controlToNodeDy);
+              
+              if (controlToNodeLength > 0) {
+                arrowUnitX = controlToNodeDx / controlToNodeLength;
+                arrowUnitY = controlToNodeDy / controlToNodeLength;
+                endX = toNode.position.x - arrowUnitX * nodeRadius;
+                endY = toNode.position.y - arrowUnitY * nodeRadius;
+              } else {
+                // Final fallback to straight line direction
+                arrowUnitX = unitX;
+                arrowUnitY = unitY;
+                endX = toNode.position.x - unitX * nodeRadius;
+                endY = toNode.position.y - unitY * nodeRadius;
+              }
+            }
+          } else {
+            // For straight edges, use the original calculation
+            arrowUnitX = unitX;
+            arrowUnitY = unitY;
+            endX = toNode.position.x - unitX * nodeRadius;
+            endY = toNode.position.y - unitY * nodeRadius;
+          }
+          
+          // Arrow head
+          const arrowSize = 14;
+          const arrowX1 = endX - arrowSize * arrowUnitX + arrowSize * arrowUnitY * 0.5;
+          const arrowY1 = endY - arrowSize * arrowUnitY - arrowSize * arrowUnitX * 0.5;
+          const arrowX2 = endX - arrowSize * arrowUnitX - arrowSize * arrowUnitY * 0.5;
+          const arrowY2 = endY - arrowSize * arrowUnitY + arrowSize * arrowUnitX * 0.5;
+          
+          return (
+            <polygon
+              key={`arrow-${index}`}
+              points={`${endX},${endY} ${arrowX1},${arrowY1} ${arrowX2},${arrowY2}`}
+              className={`edge-arrow ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`} 
+            />
           );
         })}
       </svg>
