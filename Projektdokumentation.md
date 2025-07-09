@@ -966,9 +966,145 @@ Komponente `PageCard`: zeigt Zahlen 0–9
 
 Der Paging Trainer ist eine interaktive Lernkomponente zur Veranschaulichung von Seitenersetzungsstrategien. Die Kombination aus Drag & Drop, Validierung, Gamification und klarer UI macht ihn besonders geeignet für den didaktischen Einsatz an Hochschulen oder im Selbststudium.
 
+# Documentation: `SchedulerTrainer.tsx`
 
+## Inhaltsverzeichnis
 
+- Einleitung
+- Komponentenstruktur
+- Hauptfunktionalitäten
+- State-Management
+- Algorithmus-Implementierung
+- Benutzerinteraktion
+- Validierung und Feedback
+- Erfolgsanzeige und Leaderboard
+- Zeitmanagement
+- Erweiterungsideen
+- Fazit
 
+## Einleitung
 
+Der Scheduler Trainer simuliert den Earliest Eligible Virtual Deadline First (EEVDF) Scheduling-Algorithmus, der in Betriebssystemen zur CPU-Zeitplanung verwendet wird.  
+Die Komponente ermöglicht es Benutzern, interaktiv Scheduling-Entscheidungen zu treffen und diese auf Korrektheit überprüfen zu lassen.
+
+## Komponentenstruktur
+
+- MainLayout: Wrapper-Komponente mit Header und Timer  
+- SuccessModal: Erfolgsmeldung nach Abschluss  
+- Leaderboard: Bestenliste der Highscores  
+- GanttChart: Visuelle Darstellung des Scheduling-Verlaufs  
+- Card-Komponenten: UI-Elemente aus ShadCN  
+- Modal: Dialog für Warnungen und Informationen  
+
+## Hauptfunktionalitäten
+
+### Task-Generierung
+
+- Automatische Generierung von Tasks mit zufälligen Eigenschaften  
+- Persistierung des aktuellen Zustands in URL-Parametern  
+
+### Scheduling-Simulation
+
+- Interaktive Auswahl des nächsten auszuführenden Tasks  
+- Verwaltung von Task-Eigenschaften:
+  - Lag  
+  - Virtual Deadline  
+  - Eligible-Status  
+  - Runs Next-Status  
+
+### Fortschrittsverfolgung
+
+- Protokollierung der ausgeführten Schritte  
+- Visualisierung im Gantt-Diagramm  
+
+## State-Management
+
+### Wichtige States
+
+- tasks: Array der aktuellen Tasks  
+- userOrder: Reihenfolge der vom Benutzer ausgewählten Tasks  
+- elapsedTime: Vergangene Zeit in Sekunden  
+- manualInputs: Benutzereingaben zu Task-Eigenschaften  
+- stepHistory: Verlauf der ausgeführten Schritte  
+- errorMessage: Aktuelle Fehlermeldung  
+
+### Initialisierung
+
+- Bei Start oder Token-Änderung wird der State aus der URL initialisiert  
+- Bei ungültigem Token wird eine neue Aufgabe generiert  
+
+## Algorithmus-Implementierung
+
+### EEVDF-Logik
+
+- Eligible Check: isTaskEligible() prüft, ob ein Task ausführbar ist  
+- Task Selection: isTaskExecutable() bestimmt den korrekten nächsten Task  
+- Value Validation: verifyTaskValues() prüft Lag und Virtual Deadline  
+- Score Calculation: calculateScore() berechnet die Punktzahl basierend auf Zeit und Versuchen  
+
+## Benutzerinteraktion
+
+### Eingabefelder
+
+- Numerische Eingaben für Lag und Virtual Deadline  
+- Checkboxen für Eligible- und Runs Next-Status  
+
+### Aktionen
+
+- Zeitschritt prüfen: Validiert die aktuelle Auswahl  
+- Eingaben zurücksetzen: Setzt alle Benutzereingaben zurück  
+- Neue Aufgabe: Generiert eine neue Aufgabenstellung  
+
+## Validierung und Feedback
+
+### Fehlererkennung
+
+- Falsche Task-Auswahl  
+- Inkonsistente Werte für Lag oder Virtual Deadline  
+- Falsche Eligible-Markierungen  
+
+### Feedback-Mechanismen
+
+- Visuelle Hervorhebung von Fehlern  
+- Textuelle Fehlermeldungen mit Emoji-Icons  
+- Fortschrittsanzeige (korrekte Schritte in Folge)  
+
+## Erfolgsanzeige und Leaderboard
+
+### SuccessModal
+
+Wird nach 5 korrekten Schritten in Folge angezeigt und zeigt:
+
+- Benötigte Zeit  
+- Erreichte Punktzahl  
+- Teilbaren Token  
+- Ermöglicht das Speichern des Scores  
+
+### Leaderboard
+
+- Anzeige der Bestenliste  
+- Automatische Aktualisierung bei neuen Einträgen  
+
+## Zeitmanagement
+
+### Timer-Funktionalität
+
+- Läuft während der Aufgabenbearbeitung  
+- Wird beim Erfolg angehalten  
+- Formatierte Anzeige (MM:SS)  
+
+## Erweiterungsideen
+
+- Erweiterte Visualisierungen des Scheduling-Verlaufs  
+- Detailliertere Erklärungen des Algorithmus  
+- Mehrere Schwierigkeitsgrade  
+- Schritt-für-Schritt-Anleitung für Anfänger  
+- Exportfunktion für Lösungen  
+- Dark Mode und verbesserte Barrierefreiheit  
+
+## Fazit
+
+Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis des EEVDF-Scheduling-Algorithmus.  
+Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
 
 
