@@ -8,7 +8,12 @@ import {
   verifyNonExecutedTasks,
   Task,
   calculateScore,
+<<<<<<< HEAD
 } from "../trainer-business-logic/schedulerAlgorithm";
+=======
+  isTaskEligible
+} from "../utils/schedulerAlgorithm";
+>>>>>>> scheduler
 import { MainLayout } from "../layouts/MainLayout";
 import "../assets/styles/SchedulerTrainer.css";
 import Modal from "../components/Modal";
@@ -46,8 +51,7 @@ function GanttChart({
   const rowHeight = 30;
   const stepWidth = 20; // Feste Breite für jeden Schritt
 
-  const maxStep = Math.max(...stepHistory.map((s) => s.time), 0);
-  const chartWidth = (maxStep + 1) * stepWidth;
+  const chartWidth =  1.5* stepWidth;
 
   const colors = [
     "#f87171", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa", "#fb923c",
@@ -60,7 +64,7 @@ function GanttChart({
 
   return (
     <div style={{ fontFamily: "monospace", marginTop: 20 }}>
-      <h3>Gantt Chart </h3>
+ 
 
       <div style={{ display: "flex" }}>
         {/* Y-Achse (Task Labels) */}
@@ -109,7 +113,7 @@ function GanttChart({
                     title={`Task ${task.id} bei Schritt ${step}`}
                     style={{
                       position: "absolute",
-                      left: step * stepWidth,
+                      left: step/100 *stepWidth,
                       top: 2,
                       width: stepWidth - 2,
                       height: rowHeight - 4,
@@ -164,8 +168,8 @@ const initialPayloadRef = useRef<{ tasks: Task[]; userOrder: string[]; elapsedTi
   const [score, setScore] = useState<number | null>(null);
   const [attempts, setAttempts] = useState<number>(0);
   const [reload, setReload] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
-  const [confirmedTaskId, setConfirmedTaskId] = useState<string | null>(null);
+  const [correctStepsInRow, setCorrectStepsInRow] = useState(0);
+   const [totalSteps, setTotalSteps] = useState(0);
 
   
 
@@ -185,6 +189,19 @@ const initialPayloadRef = useRef<{ tasks: Task[]; userOrder: string[]; elapsedTi
     return () => clearInterval(interval);
   }, [timerActive]);
 
+ const resetAllInputs = () => {
+  const newInputs = {...manualInputs};
+  tasks.forEach(task => {
+    newInputs[task.id] = {
+      lag: task.lag,
+      virtualDeadline: task.virtualDeadline,
+      eligible: false,
+      runsNext: false,
+    };
+  });
+  setManualInputs(newInputs);
+  setErrorMessage("");
+};
 
 
 
@@ -203,8 +220,9 @@ const resetTrainer = () => {
   setErrorMessage("");
   setScore(null);
   setStepHistory([]);
-  setConfirmedTaskId(null);
-  setHasStarted(false);
+  setCorrectStepsInRow(0);
+  setTotalSteps(0);
+
 
   // manualInputs direkt initialisieren
   const initialInputs: typeof manualInputs = {};
@@ -237,10 +255,7 @@ const resetTrainer = () => {
     setManualInputs({});
     setScore(null);
     setStepHistory([]);
-    setConfirmedTaskId(null);
-    setHasStarted(false);
-    setSuccessMessage("Gut gemacht!");
-  };
+     setSuccessMessage("Herzlichen Glückwunsch! Sie haben 5 korrekte Zeitschritte in Folge abgeschlossen.");  };
 
   const handleSaveScore = (scoreData: { name: string; points: number }) => {
     console.log("Score gespeichert:", scoreData);
@@ -266,7 +281,7 @@ const resetTrainer = () => {
     if (remainingTasks.length === 0) return;
 
     const selectedTaskId = Object.keys(manualInputs).find(
-      taskId => manualInputs[taskId]?.runsNext && !userOrder.includes(taskId)
+      taskId => manualInputs[taskId]?.runsNext 
     );
 
     if (!selectedTaskId) {
@@ -302,48 +317,79 @@ const resetTrainer = () => {
   }
 
   if (!verifyNonExecutedTasks(
-    tasks,
+    updatedTasks,
     selectedTaskId,
+    tasks
   )) {
     setErrorMessage("❌ Werte der nicht ausgeführten Tasks sind falsch");
     setAttempts((a) => a + 1);
+
     return;
   }
 
 
 
-    let allCorrect = true;
+    let allCorrectEligible = true;
+    let correctTask= true;
 
     for (const task of remainingTasks) {
       const input = manualInputs[task.id] || {};
       console.log
-      const expectedEligible = isTaskExecutable(task, remainingTasks);
+      const expectedEligible = isTaskEligible(task);
       const isCorrectEligible = input.eligible===expectedEligible;
+      const expectedTask = isTaskExecutable(task,remainingTasks);
+      const isCorrectTask = input.runsNext===expectedTask;
       console.log(isCorrectEligible);
 
       if (!isCorrectEligible) {
-        allCorrect = false;
+       allCorrectEligible = false;
+        break;
+      }
+      if (!isCorrectTask) {
+        correctTask = false;
         break;
       }
     }
+    
 
-    if (!allCorrect) {
+    
+
+    if (!allCorrectEligible) {
+      setErrorMessage("❌ Mindestens ein Task ist falsch als 'Eligible' markiert.");
+      setAttempts((a) => a + 1);
+      setCorrectStepsInRow(0);
+      return;
+    }
+    if (!correctTask) {
       setErrorMessage("❌ Zeitschritt falsch ausgefüllt.");
       setAttempts((a) => a + 1);
+       setCorrectStepsInRow(0);
       return;
     }
 
     setErrorMessage("");
     const updatedOrder = [...userOrder, selectedTaskId];
     setUserOrder(updatedOrder);
-    setStepHistory([...stepHistory, { time: elapsedTime, taskId: selectedTaskId }]);
+    setTasks(updatedTasks)
 
-    if (updatedOrder.length === tasks.length) {
+    setStepHistory([...stepHistory, { time: elapsedTime, taskId: selectedTaskId }]);
+  const newCorrectSteps = correctStepsInRow + 1;
+  setCorrectStepsInRow(newCorrectSteps);
+  setTotalSteps(newCorrectSteps)
+
+    if (newCorrectSteps >= 3) {
+      const timePerStep = elapsedTime / totalSteps;
       const finalScore = calculateScore(elapsedTime, attempts);
       setScore(finalScore);
       setTimeNeeded(formatTime(elapsedTime));
       setShowSuccessModal(true);
       setTimerActive(false);
+        setSuccessMessage(`
+        Gut gemacht! 
+        - Benötigte Zeitschritte: ${totalSteps}
+        - Durchschnittliche Zeit pro Schritt: ${formatTime(Math.round(timePerStep))}
+        }
+      `);
 
       const payload = { tasks, userOrder: updatedOrder, elapsedTime };
       const newToken = btoa(JSON.stringify(payload));
@@ -365,23 +411,39 @@ const resetTrainer = () => {
   }, [timerActive]);
 
   useEffect(() => {
-    if (token) {
-      try {
-        const json = atob(token);
-        const parsed = JSON.parse(json);
-        if (Array.isArray(parsed.tasks)) {
-          setTasks(parsed.tasks);
-          setUserOrder(parsed.userOrder || []);
-          setElapsedTime(parsed.elapsedTime || 0);
-          setTimerActive(parsed.userOrder?.length !== parsed.tasks?.length);
-          return;
-        }
-      } catch {
-        setShowWarningModal(true);
+  if (token) {
+    try {
+      const json = atob(token);
+      const parsed = JSON.parse(json);
+
+      const isValidTaskArray = Array.isArray(parsed.tasks) &&
+        parsed.tasks.every(
+          (t: any) =>
+            typeof t.id === "string" &&
+            typeof t.lag === "number" &&
+            typeof t.virtualDeadline === "number" &&
+            typeof t.timeslice === "number" &&
+            typeof t.exceeded === 'number'
+            
+        );
+
+      if (isValidTaskArray) {
+        setTasks(parsed.tasks);
+        setUserOrder(parsed.userOrder || []);
+        setElapsedTime(parsed.elapsedTime || 0);
+        setTimerActive(parsed.userOrder?.length !== parsed.tasks.length);
+        return;
+      } else {
+        throw new Error("Ungültige Tasks im Token");
       }
+    } catch {
+      setShowWarningModal(true);
     }
-    resetTrainer();
-  }, [token]);
+  }
+
+  resetTrainer(); // Nur wenn kein gültiger Token oder Parsing-Fehler
+}, [token]);
+
 
 
 const correctNextTaskId = (() => {
@@ -414,6 +476,10 @@ const correctNextTaskId = (() => {
       <TableHead>Virtual Deadline</TableHead>
       <TableHead className="text-center">✅ Eligible</TableHead>
       <TableHead className="text-center">🚀 Runs Next</TableHead>
+      <TableHead className="text-center">Timeslice</TableHead>
+       <TableHead className="text-center">Exceeded</TableHead>
+      
+
     </TableRow>
   </TableHeader>
   <TableBody>
@@ -422,12 +488,9 @@ const correctNextTaskId = (() => {
       const isCorrect = task.id === correctNextTaskId;
       const isFirstStep = userOrder.length === 0;
       const isAutoEligible = isFirstStep && !isCompleted && isCorrect;
-      const isUserSelected = hasStarted && !isCompleted && task.id === confirmedTaskId;
-      const isEligible = isAutoEligible || isUserSelected;
+      const isEligible = isAutoEligible || false;
 
-      const rowClass = isCompleted
-        ? "bg-muted"
-        : isEligible
+      const rowClass =isEligible
         ? "bg-green-50"
         : "";
 
@@ -435,7 +498,6 @@ const correctNextTaskId = (() => {
         <TableRow key={task.id} className={rowClass}>
           <TableCell>{task.id}</TableCell>
           <TableCell>
-            {!isCompleted ? (
               <input
                 type="number"
                 step="1"
@@ -451,13 +513,11 @@ const correctNextTaskId = (() => {
                   }))
                 }
               />
-            ) : (
-              task.lag.toFixed(2)
-            )}
+            
           </TableCell>
           <TableCell>
-            {!isCompleted ? (
-              <input
+           
+             <input
                 type="number"
                 step="1"
                 className="w-full border rounded p-1"
@@ -467,17 +527,15 @@ const correctNextTaskId = (() => {
                     ...prev,
                     [task.id]: {
                       ...prev[task.id],
-                      virtualDeadline: parseFloat(e.target.value) 
+                      virtualDeadline: parseFloat(e.target.value)  
                     },
                   }))
                 }
               />
-            ) : (
-              task.virtualDeadline.toFixed(2)
-            )}
+
           </TableCell>
           <TableCell className="text-center">
-            {!isCompleted && (
+          
               <input
                 type="checkbox"
                 checked={manualInputs[task.id]?.eligible ?? false}
@@ -491,15 +549,13 @@ const correctNextTaskId = (() => {
                   }))
                 }
               />
-            )}
+  
           </TableCell>
           <TableCell className="text-center">
-            {!isCompleted && (
               <input
                 type="checkbox"
                 checked={manualInputs[task.id]?.runsNext ?? false}
                 onChange={(e) => {
-                  setHasStarted(true);
                   const newInputs = { ...manualInputs };
                   Object.keys(newInputs).forEach((id) => {
                     if (newInputs[id]) newInputs[id].runsNext = false;
@@ -518,8 +574,16 @@ const correctNextTaskId = (() => {
                   setManualInputs(newInputs);
                 }}
               />
-            )}
+          </TableCell >
+          <TableCell className="text-center">
+           {task.timeslice.toFixed(2)}
+
           </TableCell>
+          <TableCell className="text-center">
+           {task.exceeded.toFixed(2)}
+
+          </TableCell>
+        
         </TableRow>
       );
     })}
@@ -528,6 +592,10 @@ const correctNextTaskId = (() => {
 
       <CardFooter className="flex flex-col gap-4">
         <Button onClick={submitStep}>✅ Zeitschritt prüfen</Button>
+     <Button variant="outline" onClick={resetAllInputs}>
+  Alle Eingaben zurücksetzen
+</Button>
+  
 
         {errorMessage && (
           <div className="text-red-600 font-medium">{errorMessage}</div>
@@ -535,7 +603,8 @@ const correctNextTaskId = (() => {
 
         {userOrder.length > 0 && (
           <div className="text-sm text-muted-foreground">
-            <strong>Aktuelle Auswahl:</strong> {userOrder.join(" → ")}
+
+      <strong>Korrekte Schritte in Folge:</strong> {correctStepsInRow}/5
           </div>
         )}
       </CardFooter>

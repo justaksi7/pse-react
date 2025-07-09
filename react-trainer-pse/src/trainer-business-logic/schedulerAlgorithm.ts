@@ -5,24 +5,31 @@ export interface Task {
   id: string;
   virtualDeadline: number;
   lag: number;
+  timeslice: number;
+  exceeded: number;
 }
 
 export const generateEEVDFTasks = (taskCount: number = 5): Task[] => {
   const tasks: Task[] = [];
 
   for (let i = 0; i < taskCount; i++) {
-    const lag = Math.floor(Math.random() * 8) + 2;
-    const virtualDeadline = lag;
+    const lag = Math.floor(Math.random() * 8) + 2; // 2–9
+    const exceeded = Math.floor(Math.random()*5)+1;
+    const timeslice = Math.floor(Math.random() * 25) + 5; // 1–5
+    const virtualDeadline = timeslice + lag;
 
     tasks.push({
       id: `T${i + 1}`,
-      virtualDeadline: parseFloat(virtualDeadline.toFixed(2)),
       lag,
+      timeslice,
+      virtualDeadline: parseFloat(virtualDeadline.toFixed(2)),
+      exceeded
     });
   }
 
   return tasks;
 };
+
 
 
 export function isTaskExecutable(task: Task, tasks: Task[]): boolean {
@@ -48,17 +55,30 @@ export function isTaskExecutable(task: Task, tasks: Task[]): boolean {
   return true;
 }
 
+export function isTaskEligible(task: Task): boolean {
+  if (task.lag >=0){
+    return true;
+  }
+  else{
+    return false;
+  }
+}
+
 export function verifyTaskValues(
   currentTask: Task,
-  previousTasks: Task,
+  previousTask: Task,
 ): boolean {
-  if (currentTask.lag !== 0) {
+  const expectedLag =  - previousTask.exceeded;
+  if (Math.abs(currentTask.lag - expectedLag) > 0.01) {
+        console.log(expectedLag);
+
     return false;
   }
     
-  const expectedVD = previousTasks.virtualDeadline - previousTasks.lag;
-  console.log(expectedVD);
+  const expectedVD = previousTask.virtualDeadline - previousTask.exceeded - previousTask.lag;
   if (Math.abs(currentTask.virtualDeadline - expectedVD) > 0.01) { 
+    console.log(expectedVD);
+    console.log(previousTask.lag)
     return false;
   }
 
@@ -66,26 +86,37 @@ export function verifyTaskValues(
 }
 
 export function verifyNonExecutedTasks(
-  tasks: Task[],
+  currentTasks: Task[],
   executedTaskId: string,
+  previousTasks: Task[] // Changed parameter name to plural for clarity
 ): boolean {
-  const executedTask = tasks.find(t => t.id === executedTaskId);
+  const executedTask = currentTasks.find(t => t.id === executedTaskId);
   if (!executedTask) return false;
- console.log("loko")
-  for (const task of tasks) {
-    if (task.id === executedTaskId) continue;
-  console.log(task.lag)
-    if (task.lag <= 0) {
-      return false;
-        console.log("321")
-    }
- 
 
+  for (const currentTask of currentTasks) {
+    if (currentTask.id === executedTaskId) continue;
+
+    // Find the previous version of this task
+    const previousTask = previousTasks.find(t => t.id === currentTask.id);
+    if (!previousTask) continue; // or return false if you consider this an error
+
+    // Lag should be reduced by the executed task's exceeded value
+    const expectedLag = previousTask.lag + executedTask.exceeded;
+    const expectedVd = previousTask.virtualDeadline + executedTask.exceeded;
+    
+    // Allow for floating point precision issues with toFixed(2)
+    if (currentTask.lag < expectedLag) {
+      console.log(`Task ${currentTask.id} has incorrect lag. Expected: ${expectedLag}, Actual: ${currentTask.lag}`);
+      return false;
+    }
+       if (currentTask.virtualDeadline < expectedVd) {
+      console.log(`Task ${currentTask.id} has incorrect VD. Expected: ${expectedVd}, Actual: ${currentTask.virtualDeadline}`);
+      return false;
+    }
   }
 
   return true;
 }
-
 
 
 export function calculateScore(elapsedTime: number, attempts: number): number {
