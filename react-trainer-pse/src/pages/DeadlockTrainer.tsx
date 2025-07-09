@@ -347,7 +347,7 @@ export default function DeadlockTrainer() {
         viewBox={`${minX} ${minY} ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* Render edges first (behind nodes) */}
+        {/* Render edge lines first (behind nodes) */}
         {task.edges.map((edge, index) => {
           const fromNode = task.nodes.find(n => n.id === edge.from);
           const toNode = task.nodes.find(n => n.id === edge.to);
@@ -366,49 +366,45 @@ export default function DeadlockTrainer() {
           const endX = toNode.position.x - unitX * nodeRadius;
           const endY = toNode.position.y - unitY * nodeRadius;
           
-          // Improved curve calculation to reduce edge crossings
-          const midX = (startX + endX) / 2;
-          const midY = (startY + endY) / 2;
-          const perpX = -unitY;
-          const perpY = unitX;
+          // Check if there's a reverse edge (bidirectional connection)
+          const hasReverseEdge = task.edges.some(e => e.from === edge.to && e.to === edge.from);
           
-          // Adaptive offset based on edge length and direction
-          const offsetDist = Math.min(40, length * 0.15);
-          
-          // Different offset strategies based on edge type and position
-          let offsetDir = 1;
-          if (edge.type === 'allocation') {
-            offsetDir = -1; // Allocation edges curve opposite direction
-          }
-          
-          // Additional offset based on relative positions to reduce crossings
-          if (Math.abs(dx) > Math.abs(dy)) {
-            // Horizontal edge - curve vertically
-            offsetDir *= (dy > 0 ? 1 : -1);
+          let pathD;
+          if (hasReverseEdge) {
+            // For bidirectional connections, use curves to avoid overlap
+            const midX = (startX + endX) / 2;
+            const midY = (startY + endY) / 2;
+            const perpX = -unitY;
+            const perpY = unitX;
+            
+            // Adaptive offset based on edge length and direction
+            const offsetDist = Math.min(40, length * 0.15);
+            
+            // Different offset strategies based on edge type and position
+            let offsetDir = 1;
+            if (edge.type === 'allocation') {
+              offsetDir = -1; // Allocation edges curve opposite direction
+            }
+            
+            // Additional offset based on relative positions to reduce crossings
+            if (Math.abs(dx) > Math.abs(dy)) {
+              // Horizontal edge - curve vertically
+              offsetDir *= (dy > 0 ? 1 : -1);
+            } else {
+              // Vertical edge - curve horizontally  
+              offsetDir *= (dx > 0 ? 1 : -1);
+            }
+            
+            const offsetX = perpX * offsetDist * offsetDir;
+            const offsetY = perpY * offsetDist * offsetDir;
+            pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
           } else {
-            // Vertical edge - curve horizontally  
-            offsetDir *= (dx > 0 ? 1 : -1);
+            // For unidirectional connections, use straight lines
+            pathD = `M ${startX} ${startY} L ${endX} ${endY}`;
           }
-          
-          const offsetX = perpX * offsetDist * offsetDir;
-          const offsetY = perpY * offsetDist * offsetDir;
-          const pathD = `M ${startX} ${startY} Q ${midX + offsetX} ${midY + offsetY} ${endX} ${endY}`;
-          
-          // Arrow head
-          const arrowSize = 14;
-          const arrowX1 = endX - arrowSize * unitX + arrowSize * unitY * 0.5;
-          const arrowY1 = endY - arrowSize * unitY - arrowSize * unitX * 0.5;
-          const arrowX2 = endX - arrowSize * unitX - arrowSize * unitY * 0.5;
-          const arrowY2 = endY - arrowSize * unitY + arrowSize * unitX * 0.5;
           
           return (
-            <g key={`edge-${index}`}> 
-              <path d={pathD} className={edgeClass} fill="none" />
-              <polygon
-                points={`${endX},${endY} ${arrowX1},${arrowY1} ${arrowX2},${arrowY2}`}
-                className={`edge-arrow ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`} 
-              />
-            </g>
+            <path key={`edge-line-${index}`} d={pathD} className={edgeClass} fill="none" />
           );
         })}
         
@@ -446,6 +442,38 @@ export default function DeadlockTrainer() {
                 {node.id}
               </text>
             </g>
+          );
+        })}
+
+        {/* Render arrow heads last (in foreground) */}
+        {task.edges.map((edge, index) => {
+          const fromNode = task.nodes.find(n => n.id === edge.from);
+          const toNode = task.nodes.find(n => n.id === edge.to);
+          if (!fromNode || !toNode) return null;
+          const isHighlighted = state.highlightedEdges.some(e => e.from === edge.from && e.to === edge.to);
+          const isCycle = showCycleAnimation.includes(edge.from) && showCycleAnimation.includes(edge.to);
+          
+          const dx = toNode.position.x - fromNode.position.x;
+          const dy = toNode.position.y - fromNode.position.y;
+          const length = Math.sqrt(dx * dx + dy * dy);
+          const unitX = dx / length;
+          const unitY = dy / length;
+          const endX = toNode.position.x - unitX * nodeRadius;
+          const endY = toNode.position.y - unitY * nodeRadius;
+          
+          // Arrow head
+          const arrowSize = 14;
+          const arrowX1 = endX - arrowSize * unitX + arrowSize * unitY * 0.5;
+          const arrowY1 = endY - arrowSize * unitY - arrowSize * unitX * 0.5;
+          const arrowX2 = endX - arrowSize * unitX - arrowSize * unitY * 0.5;
+          const arrowY2 = endY - arrowSize * unitY + arrowSize * unitX * 0.5;
+          
+          return (
+            <polygon
+              key={`arrow-${index}`}
+              points={`${endX},${endY} ${arrowX1},${arrowY1} ${arrowX2},${arrowY2}`}
+              className={`edge-arrow ${isHighlighted ? 'highlighted' : ''} ${isCycle ? 'cycle' : ''}`} 
+            />
           );
         })}
       </svg>
