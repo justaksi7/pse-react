@@ -128,7 +128,7 @@
    - Update the routing in `src/App.tsx` to include your new page.
 5. **Test Your Trainer**
    - Start the dev server and test your new trainer: tasks, timer, reset, explanations, leaderboard, etc.
-
+6. If you want to deactivate a Trainer Page just remove the route from App.tsx in the source folder in the frontend project.
 ---
 
 **Why use MainLayout?**
@@ -477,7 +477,7 @@ Displays a leaderboard table for a given algorithm/table.
 - Sorts entries by score (descending).
 - Renders a table with columns: Rank, Name, Score, Semester.
 - Uses Shadcn UI `Card` for layout.
-
+** If you want to remove the Leaderboard from a Trainer Page you can just remove the <Leaderboard /> component from the source code of the Trainer Page.
 ---
 
 ## `MarkdownViewer.tsx`
