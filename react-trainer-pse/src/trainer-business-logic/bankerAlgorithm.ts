@@ -10,6 +10,50 @@ export const calculateNeed = (allocation: number[][], max: number[][]) => {
   return max.map((row, i) => row.map((val, j) => val - allocation[i][j]));
 };
 
+/**
+ * Checks safety of the system given partial finish status of processes.
+ * 
+ * @param allocation current allocation matrix
+ * @param max maximum demand matrix
+ * @param available current available resources
+ * @param finished boolean[] indicating which processes are finished already
+ * @returns boolean - true if system is safe from this state
+ */
+export const checkSafeSequencePartial = (
+  allocation: number[][],
+  max: number[][],
+  available: number[],
+  finished: boolean[]
+): boolean => {
+  const need = calculateNeed(allocation, max);
+  const work = [...available];
+  const finish = finished.slice(); // copy input finished array
+
+  let count = finish.filter(f => f).length; // how many finished
+  const totalProcesses = allocation.length;
+
+  while (count < totalProcesses) {
+    let foundProcess = false;
+
+    for (let i = 0; i < totalProcesses; i++) {
+      if (!finish[i] && need[i].every((needRes, j) => needRes <= work[j])) {
+        // This process can finish, release allocated resources
+        for (let j = 0; j < work.length; j++) {
+          work[j] += allocation[i][j];
+        }
+        finish[i] = true;
+        foundProcess = true;
+        count++;
+      }
+    }
+
+    if (!foundProcess) break; // no progress, unsafe state
+  }
+
+  return count === totalProcesses;
+};
+
+
 export const checkSafeSequence = (
   allocation: number[][],
   max: number[][],
