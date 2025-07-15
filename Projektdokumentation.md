@@ -771,49 +771,49 @@ The `HomePage` is the entry point for users, providing a clear and attractive wa
 
 # Documentation: `PagingTrainer.tsx`
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-1. [Einleitung](#einleitung)
-2. [Komponentenstruktur](#komponentenstruktur)
-3. [Modusauswahl (FIFO, NRU, ...)](#modusauswahl-fifo-nru-)
-4. [Konfigurationspanel](#konfigurationspanel)
-5. [Zugriffssequenzanzeige](#zugriffssequenzanzeige)
-6. [Seitenauswahl (PageCard)](#seitenauswahl-pagecard)
-7. [FIFO-Modus im Detail](#fifo-modus-im-detail)
-8. [NRU-Modus im Detail](#nru-modus-im-detail)
+1. [Introduction](#introduction)
+2. [Component Structure](#component-structure)
+3. [Mode Selection (FIFO, NRU, ...)](#mode-selection-fifo-nru-)
+4. [Configuration Panel](#configuration-panel)
+5. [Access Sequence Display](#access-sequence-display)
+6. [Page Selection (PageCard)](#page-selection-pagecard)
+7. [FIFO Mode in Detail](#fifo-mode-in-detail)
+8. [NRU Mode in Detail](#nru-mode-in-detail)
 9. [SuccessModal & Leaderboard](#successmodal--leaderboard)
-10. [State-Management und Hooks](#state-management-und-hooks)
-11. [Drag & Drop Verhalten](#drag--drop-verhalten)
-12. [Fehlermeldungen und Validierung](#fehlermeldungen-und-validierung)
-13. [Erweiterungsideen](#erweiterungsideen)
+10. [State Management and Hooks](#state-management-and-hooks)
+11. [Drag & Drop Behavior](#drag--drop-behavior)
+12. [Error Messages and Validation](#error-messages-and-validation)
+13. [Extension Ideas](#extension-ideas)
 
 ---
 
-## Einleitung
+## Introduction
 
-Der Paging Trainer simuliert das Verhalten von Seitenersetzungsalgorithmen (z. B. FIFO und NRU) in Betriebssystemen. Er erlaubt es, interaktiv Seiten in Frames zu ziehen, Bits zu setzen (NRU), Schritte zu überprüfen und Fortschritte zu speichern.
+The Paging Trainer simulates the behavior of page replacement algorithms (e.g., FIFO and NRU) in operating systems. It allows users to interactively drag pages into frames, set bits (NRU), check steps, and save progress.
 
-Ziel ist ein didaktisches Tool mit Gamification-Ansatz: korrekte Lösungen, Scores, Zeitmessung und Leaderboard.
-
----
-
-## Komponentenstruktur
-
-* `MainLayout`: Wrapper mit Header, Zeitsteuerung
-* `SuccessModal`: Modal nach erfolgreicher Lösung
-* `Leaderboard`: Anzeige der Bestenliste
-* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI-Komponenten
-* `PageCard`: Komponente für auswählbare Seiten (0–9)
+The goal is to create an educational tool with a gamification approach: correct solutions, scores, time tracking, and a leaderboard.
 
 ---
 
-## Modusauswahl (FIFO, NRU, ...)
+## Component Structure
+
+* `MainLayout`: Wrapper with header, time control
+* `SuccessModal`: Modal shown after a successful solution
+* `Leaderboard`: Display of the leaderboard
+* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI components
+* `PageCard`: Component for selectable pages (0–9)
+
+---
+
+## Mode Selection (FIFO, NRU, ...)
 
 ```tsx
 ['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (...))
 ```
 
-Beim Klick wird der entsprechende Zustand (`mode`) gesetzt. Nur bei aktivem Modus wird das Trainer-UI gerendert:
+When clicked, the corresponding state (`mode`) is set. The Trainer UI is only rendered when the mode is active:
 
 ```tsx
 {mode && <div className="layout-split">...</div>}
@@ -821,82 +821,82 @@ Beim Klick wird der entsprechende Zustand (`mode`) gesetzt. Nur bei aktivem Modu
 
 ---
 
-## Konfigurationspanel
+## Configuration Panel
 
-Im linken Panel lässt sich konfigurieren:
+In the left panel, the following can be configured:
 
-* Anzahl der Frames (`frameCount`): Auswahl 3–6
-* Zufällig generierte Zugriffssequenz (`accessSequence`)
-
----
-
-## Zugriffssequenzanzeige
-
-Darstellung als horizontale Liste:
-
-* Für FIFO: aktueller Schritt ist `fifoStep`
-* Für NRU: aktueller Schritt ist `step` (1-basiert)
-* Anzeige mit Symbolen: `5W` (Seite 5, Write) oder `2R` (Seite 2, Read)
+* Number of frames (`frameCount`): Select 3–6
+* Randomly generated access sequence (`accessSequence`)
 
 ---
 
-## Seitenauswahl (PageCard)
+## Access Sequence Display
 
-Komponente `PageCard`: zeigt Zahlen 0–9
+Displayed as a horizontal list:
 
-* Drag-Source für das Ziehen auf Frame-Felder
-* Klick entfernt die Seite aus dem Frame (durch Rücksetzen auf `null`)
-
----
-
-## FIFO-Modus im Detail
-
-### Tabelle:
-
-* Pro Frame eine Zeile
-* Zwei Spalten: Vorheriger Zustand (readonly) & aktueller Schritt (beschreibbar via Drop)
-
-### Validierung:
-
-* Button `✅ Überprüfen`: ruft `checkCurrentFifoStep()` auf
-* Zeigt Feedback (korrekt/fehlerhaft)
-* Button `➡️ Weiter`: nur aktiv, wenn vorheriger Schritt korrekt gelöst wurde
-
-### Logik:
-
-* Tabelle (`tableData`) ist ein Array von Arrays: `tableData[row][step]`
-* Frame wird durch Drop mit Seitenzahl befüllt
-* Falsche Eingaben werden über `errorTable[row][step]` rot markiert
+* For FIFO: current step is `fifoStep`
+* For NRU: current step is `step` (1-based)
+* Display with symbols: `5W` (Page 5, Write) or `2R` (Page 2, Read)
 
 ---
 
-## NRU-Modus im Detail
+## Page Selection (PageCard)
 
-### Aufbau:
+`PageCard` component: shows numbers 0–9
 
-* Zwei Tabellen: Vorheriger Zustand (readonly) & Aktueller Zustand (editierbar)
-* Pro Frame werden folgende Felder angezeigt: Seite, R-Bit, M-Bit, Klasse (0–3)
+* Drag source for dragging onto frame cells
+* Clicking removes the page from the frame (by resetting it to `null`)
 
-### Validierungslogik:
+---
 
-* Richtiges Setzen von R/M-Bits nach Zugriff
-* Auswahl der Seite mit niedrigster Klasse zur Ersetzung
-* R-Bits werden alle 4 Schritte zurückgesetzt
+## FIFO Mode in Detail
 
-### Interaktion:
+### Table:
 
-* R/M-Bits über Checkbox steuerbar (außer im ersten Schritt)
-* Page-Zelle via Drop beschreibbar
+* One row per frame
+* Two columns: Previous state (readonly) & current step (editable via drop)
+
+### Validation:
+
+* Button `✅ Check`: calls `checkCurrentFifoStep()`
+* Displays feedback (correct/incorrect)
+* Button `➡️ Next`: only active if the previous step is correctly solved
+
+### Logic:
+
+* Table (`tableData`) is an array of arrays: `tableData[row][step]`
+* Frame is filled by dropping a page number
+* Incorrect inputs are highlighted in red via `errorTable[row][step]`
+
+---
+
+## NRU Mode in Detail
+
+### Structure:
+
+* Two tables: Previous state (readonly) & current state (editable)
+* For each frame, the following fields are displayed: Page, R-bit, M-bit, Class (0–3)
+
+### Validation Logic:
+
+* Correctly setting R/M bits after access
+* Choosing the page with the lowest class for replacement
+* R-bits are reset every 4 steps
+
+### Interaction:
+
+* R/M bits are controlled via checkboxes (except in the first step)
+* Page cell is editable via drop
 
 ### Navigation:
 
-* Schritt zurück (`⬅️ Zurück`) immer möglich
-* Schritt vor (`➡️ Weiter`) nur bei korrekter Eingabe
+* Step back (`⬅️ Back`) is always possible
+* Step forward (`➡️ Next`) only available when the input is correct
 
 ### Feedback:
 
-* Erfolg (✅), Fehler (❌) oder Hinweise (⚠️)
-* Anzeige unterhalb der Buttons
+* Success (✅), Error (❌), or Hints (⚠️)
+* Displayed below the buttons
 
 ---
 
@@ -904,67 +904,69 @@ Komponente `PageCard`: zeigt Zahlen 0–9
 
 ### SuccessModal:
 
-* Wird nach erfolgreicher Lösung von 10 Schritten angezeigt
-* Zeigt: Zeit, Score, Token (zum Teilen)
-* Benutzername kann eingegeben und Score gespeichert werden (`handleSaveScore`)
+* Shown after successfully completing 10 steps
+* Displays: Time, Score, Token (for sharing)
+* Username can be entered, and the score can be saved (`handleSaveScore`)
 
 ### Leaderboard:
 
-* Am unteren Ende der Seite
-* Immer sichtbar
-* Holt sich Scores über Tabelle "paging"
+* Located at the bottom of the page
+* Always visible
+* Fetches scores from the "paging" table
 
 ---
 
-## State-Management und Hooks
+## State Management and Hooks
 
-### Relevante States:
+### Relevant States:
 
 * `mode`, `frameCount`, `accessSequence`
 * FIFO: `fifoStep`, `tableData`, `errorTable`, `fifoMessage`, `fifoStepCorrect`
 * NRU: `step`, `currentFrames`, `userHistory`, `feedback`, `nruStepCorrect`
 * `showSuccessModal`, `score`, `taskToken`, `leaderboardData`
 
-### Zeitsteuerung:
+### Time Control:
 
-* `elapsedTime` (gestartet bei Aufgabengenerierung)
-* `timeNeeded` wird bei Erfolg gesetzt und in Modal angezeigt
-
----
-
-## Drag & Drop Verhalten
-
-* Seiten-Elemente sind draggable (PageCard)
-* Frame-Zellen erlauben `onDrop`
-* Inhalt wird mit `dataTransfer.getData("text/plain")` übergeben
-* Beim Drop: Setzen der Seite im entsprechenden Frame-Feld
-* Rücksetzen durch Klick
+* `elapsedTime` (starts at task generation)
+* `timeNeeded` is set upon success and displayed in the modal
 
 ---
 
-## Fehlermeldungen und Validierung
+## Drag & Drop Behavior
 
-* Falsche Eingaben werden visuell hervorgehoben (z. B. rote Zelle)
-* Textuelles Feedback mit Icons ✅, ❌, ⚠️
-* Fortschritt blockiert, wenn aktuelle Eingabe nicht korrekt
-* Validierung erfolgt durch spezifische Logik (z. B. `checkCurrentFifoStep`, `validateStep`)
-
----
-
-## Erweiterungsideen
-
-* Weitere Modi: LRU, Second Chance, Clock
-* Erklärende Tooltips zu Klassen, Algorithmen, Frames
-* Schrittweise Animationen zur Veranschaulichung
-* Exportfunktion für Lösungen
-* Benutzerkonten mit gespeicherten Ergebnissen
-* Dark Mode, Barrierefreiheit, Mobile UI-Optimierung
+* Page elements are draggable (PageCard)
+* Frame cells allow `onDrop`
+* Content is passed via `dataTransfer.getData("text/plain")`
+* Upon drop: Page is set in the corresponding frame cell
+* Reset by clicking
 
 ---
 
-## Fazit
+## Error Messages and Validation
 
-Der Paging Trainer ist eine interaktive Lernkomponente zur Veranschaulichung von Seitenersetzungsstrategien. Die Kombination aus Drag & Drop, Validierung, Gamification und klarer UI macht ihn besonders geeignet für den didaktischen Einsatz an Hochschulen oder im Selbststudium.
+* Incorrect inputs are visually highlighted (e.g., red cell)
+* Textual feedback with icons ✅, ❌, ⚠️
+* Progress is blocked if the current input is incorrect
+* Validation occurs via specific logic (e.g., `checkCurrentFifoStep`, `validateStep`)
+
+---
+
+## Extension Ideas
+
+* Additional modes: LRU, Second Chance, Clock
+* Explanatory tooltips for classes, algorithms, and frames
+* Step-by-step animations for illustration
+* Export feature for solutions
+* User accounts with saved results
+* Dark mode, accessibility, mobile UI optimization
+
+---
+
+## Conclusion
+
+The Paging Trainer is an interactive learning component to illustrate page replacement strategies. The combination of drag & drop, validation, gamification, and clear UI makes it particularly suitable for educational use in universities or self-study.
+
+---
 
 # Documentation: `SchedulerTrainer.tsx`
 
