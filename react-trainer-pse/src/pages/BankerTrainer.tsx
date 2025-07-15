@@ -7,6 +7,7 @@ import {
   generateBankerTask,
   calculateNeed,
   checkSafeSequence,
+  checkSafeSequencePartial, // make sure this exists in your logic
   BankerTask,
   calculateScore
 } from "../trainer-business-logic/bankerAlgorithm";
@@ -14,12 +15,17 @@ import { useLeaderboard } from "../hooks/useLeaderboard";
 
 import "../assets/styles/BankerTrainer.css";
 import "../assets/styles/Modal.css";
-
 import { MainLayout } from "../layouts/MainLayout";
+
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 
 export default function BankerAlgorithm() {
   const { token } = useParams();
   const navigate = useNavigate();
+
+  const processCount = 5;
+
   const [task, setTask] = useState<BankerTask | null>(null);
   const [safeSequence, setSafeSequence] = useState<string[]>([]);
   const [available, setAvailable] = useState<number[]>([]);
@@ -33,6 +39,8 @@ export default function BankerAlgorithm() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [attempts, setAttempts] = useState<number>(0);
   const [score, setScore] = useState<number | null>(null);
+  const [finished, setFinished] = useState<boolean[]>(new Array(processCount).fill(false));
+
   const { leaderboardData, handleSaveScore, reload } = useLeaderboard("banker");
 
   useEffect(() => {
@@ -51,6 +59,15 @@ export default function BankerAlgorithm() {
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
+  // Mark process i as finished
+  const markProcessFinished = (i: number) => {
+    setFinished(prev => {
+      const newFinished = [...prev];
+      newFinished[i] = true;
+      return newFinished;
+    });
+  };
+
   // Initialize task
   useEffect(() => {
     if (token) {
@@ -64,6 +81,7 @@ export default function BankerAlgorithm() {
           isSafe: checkSafeSequence(taskData.allocation, taskData.max, taskData.availableRes),
         });
         setAvailable(taskData.availableRes);
+        setFinished(new Array(taskData.allocation.length).fill(false));
       } catch (error) {
         console.error("Error loading token:", error);
         setShowWarningModal(true);
@@ -91,6 +109,7 @@ export default function BankerAlgorithm() {
     setStartTime(Date.now());
     setElapsedTime(0);
     setSelectedRows([]);
+    setFinished(new Array(processCount).fill(false));
   }, [navigate]);
 
   const selectProcess = (index: number) => {
@@ -112,6 +131,8 @@ export default function BankerAlgorithm() {
       setFeedback({ message: `Added process: ${processId}`, isCorrect: true });
       setSelectedRows([...selectedRows, index]);
 
+      markProcessFinished(index); // mark process finished here
+
       if (newSequence.length === task.allocation.length) {
         const calculated = calculateScore(elapsedTime, attempts);
         setScore(calculated);
@@ -119,27 +140,53 @@ export default function BankerAlgorithm() {
         setTimeNeeded(formatTime(elapsedTime));
         setShowSuccessModal(true);
       }
-
     } else {
       setFeedback({ message: `Process ${processId} cannot proceed safely`, isCorrect: false });
       setAttempts(prev => prev + 1);
     }
   };
 
-  const checkForUnsafeState = () => {
-    if (!task) return;
 
-    if (!task.isSafe) {
-      setSuccessMessage("Correct! There is no safe state.");
-      setTimeNeeded(formatTime(elapsedTime));
-      const calculated = calculateScore(elapsedTime, attempts);
-      setScore(calculated);
-      setShowSuccessModal(true);
-    } else {
-      setFeedback({ message: "Incorrect! There is a safe sequence.", isCorrect: false });
-      setAttempts(prev => prev + 1);
+  // Check if there exists any process that can proceed now, given current available and finished states
+const  canAnyProcessProceedNow = (
+  allocation: number[][],
+  max: number[][],
+  available: number[],
+  finished: boolean[]
+): boolean => {
+  const need = calculateNeed(allocation, max);
+  for (let i = 0; i < allocation.length; i++) {
+    if (!finished[i] && need[i].every((needRes, j) => needRes <= available[j])) {
+      return true; // At least one process can proceed now
     }
-  };
+  }
+  return false;
+};
+  // On unsafe state check using partial safe check with finished array
+  const checkForUnsafeState = () => {
+  if (!task) return;
+
+  if (canAnyProcessProceedNow(task.allocation, task.max, available, finished)) {
+    // There exists a process that can still proceed now
+    setFeedback({ message: "Incorrect! There are processes that can still proceed safely.", isCorrect: false });
+    setAttempts(prev => prev + 1);
+    return;
+  }
+
+  // Now check the full partial safe sequence to confirm no safe sequence remains
+  const isSafe = checkSafeSequencePartial(task.allocation, task.max, available, finished);
+
+  if (!isSafe) {
+    setSuccessMessage("Correct! There is no safe state.");
+    setTimeNeeded(formatTime(elapsedTime));
+    const calculated = calculateScore(elapsedTime, attempts);
+    setScore(calculated);
+    setShowSuccessModal(true);
+  } else {
+    setFeedback({ message: "Incorrect! There is a safe sequence.", isCorrect: false });
+    setAttempts(prev => prev + 1);
+  }
+};
 
   const resetTask = () => {
     if (task) {
@@ -151,6 +198,7 @@ export default function BankerAlgorithm() {
       setStartTime(Date.now()); // Reset start time
       setElapsedTime(0);        // Reset elapsed time
       setSelectedRows([]);
+      setFinished(new Array(task.allocation.length).fill(false));
     }
   };
 
@@ -158,32 +206,36 @@ export default function BankerAlgorithm() {
     matrix: number[][],
     rowHeaders: string[],
     colHeaders: string[]
-  ) => {
-    const headerRow = colHeaders.map(h => <th key={h}>{h}</th>);
-    const bodyRows = matrix.map((row, i) => (
-      <tr
-        key={i}
-        style={{ cursor: "pointer" }}
-        className={selectedRows.includes(i) ? "selected" : ""}
-        onClick={() => selectProcess(i)}
-      >
-        <td>{rowHeaders[i]}</td>
-        {row.map((cell, j) => <td key={j}>{cell}</td>)}
-      </tr>
-    ));
-
-    return (
-      <table className="matrix-table">
-        <thead>
-          <tr>
-            <th></th>
-            {headerRow}
-          </tr>
-        </thead>
-        <tbody>{bodyRows}</tbody>
-      </table>
-    );
-  };
+  ) => (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle></CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead></TableHead>
+              {colHeaders.map(h => <TableHead key={h}>{h}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {matrix.map((row, i) => (
+              <TableRow
+                key={i}
+                className={selectedRows.includes(i) ? "selected-row" : ""}
+                style={{ cursor: "pointer" }}
+                onClick={() => selectProcess(i)}
+              >
+                <TableCell>{rowHeaders[i]}</TableCell>
+                {row.map((cell, j) => <TableCell key={j}>{cell}</TableCell>)}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
 
   // Handle browser back button to go to homepage
   useEffect(() => {
@@ -208,7 +260,6 @@ export default function BankerAlgorithm() {
         elapsedTime,
       }}
     >
-
       <div className="matrices-container">
         <div className="matrix-instruction">
           Select the processes in the correct order or identify an unsafe state:
@@ -226,22 +277,26 @@ export default function BankerAlgorithm() {
 
         <div className="matrix-wrapper">
           <h3>Available Resources</h3>
-          <table className="available-table">
-            <thead>
-              <tr>
-                {['R1', 'R2', 'R3', 'R4'].map((r, i) => (
-                  <th key={i} className="header-cell">{r}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {available.map((val, i) => (
-                  <td key={i}>{val}</td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+          <Card className="mb-6">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {['R1', 'R2', 'R3', 'R4'].map((resLabel) => (
+                      <TableHead key={resLabel}>{resLabel}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    {available.map((res, index) => (
+                      <TableCell key={index}>{res}</TableCell>
+                    ))}
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="matrix-footer">
@@ -273,9 +328,6 @@ export default function BankerAlgorithm() {
         taskToken={task ? btoa(JSON.stringify(task)) : undefined}
         onSaveScore={async (scoreData) => {
           await handleSaveScore(scoreData);
-          // After saving, trigger a reload of the leaderboard
-          // The reload state is managed by the hook, so just call handleSaveScore
-          // and the hook will update reload, which triggers Leaderboard to refetch
         }}
         showTokenShare={true}
         leaderboardData={leaderboardData}
@@ -292,7 +344,6 @@ export default function BankerAlgorithm() {
         }}>OK</button>
       </Modal>
       <div className="leaderboard">
-        
         <Leaderboard reloadTrigger={reload} table="banker" />
       </div>
     </MainLayout>
