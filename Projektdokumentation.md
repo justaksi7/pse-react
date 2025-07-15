@@ -771,340 +771,737 @@ The `HomePage` is the entry point for users, providing a clear and attractive wa
 
 # Documentation: `PagingTrainer.tsx`
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-1. [Einleitung](#einleitung)
-2. [Komponentenstruktur](#komponentenstruktur)
-3. [Modusauswahl (FIFO, NRU, ...)](#modusauswahl-fifo-nru-)
-4. [Konfigurationspanel](#konfigurationspanel)
-5. [Zugriffssequenzanzeige](#zugriffssequenzanzeige)
-6. [Seitenauswahl (PageCard)](#seitenauswahl-pagecard)
-7. [FIFO-Modus im Detail](#fifo-modus-im-detail)
-8. [NRU-Modus im Detail](#nru-modus-im-detail)
+1. [Introduction](#introduction)
+2. [Component Structure](#component-structure)
+3. [Mode Selection (FIFO, NRU, ...)](#mode-selection-fifo-nru-)
+4. [Configuration Panel](#configuration-panel)
+5. [Access Sequence Display](#access-sequence-display)
+6. [Page Selection (PageCard)](#page-selection-pagecard)
+7. [FIFO Mode in Detail](#fifo-mode-in-detail)
+8. [NRU Mode in Detail](#nru-mode-in-detail)
 9. [SuccessModal & Leaderboard](#successmodal--leaderboard)
-10. [State-Management und Hooks](#state-management-und-hooks)
-11. [Drag & Drop Verhalten](#drag--drop-verhalten)
-12. [Fehlermeldungen und Validierung](#fehlermeldungen-und-validierung)
-13. [Erweiterungsideen](#erweiterungsideen)
+10. [State Management and Hooks](#state-management-and-hooks)
+11. [Drag & Drop Behavior](#drag--drop-behavior)
+12. [Error Messages and Validation](#error-messages-and-validation)
+13. [Extension Ideas](#extension-ideas)
 
----
 
-## Einleitung
+## Introduction
 
-Der Paging Trainer simuliert das Verhalten von Seitenersetzungsalgorithmen (z. B. FIFO und NRU) in Betriebssystemen. Er erlaubt es, interaktiv Seiten in Frames zu ziehen, Bits zu setzen (NRU), Schritte zu überprüfen und Fortschritte zu speichern.
+The Paging Trainer simulates the behavior of page replacement algorithms (e.g., FIFO and NRU) in operating systems. It allows users to interactively drag pages into frames, set bits (NRU), check steps, and save progress.
 
-Ziel ist ein didaktisches Tool mit Gamification-Ansatz: korrekte Lösungen, Scores, Zeitmessung und Leaderboard.
+The goal is to create an educational tool with a gamification approach: correct solutions, scores, time tracking, and a leaderboard.
 
----
 
-## Komponentenstruktur
+## Component Structure
 
-* `MainLayout`: Wrapper mit Header, Zeitsteuerung
-* `SuccessModal`: Modal nach erfolgreicher Lösung
-* `Leaderboard`: Anzeige der Bestenliste
-* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI-Komponenten
-* `PageCard`: Komponente für auswählbare Seiten (0–9)
+* `MainLayout`: Wrapper with header, time control
+* `SuccessModal`: Modal shown after a successful solution
+* `Leaderboard`: Display of the leaderboard
+* `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI components
+* `PageCard`: Component for selectable pages (0–9)
 
----
 
-## Modusauswahl (FIFO, NRU, ...)
+## Mode Selection (FIFO, NRU, ...)
 
 ```tsx
 ['FIFO', 'Second Chance', 'NRU', 'LRU'].map((m) => (...))
 ```
 
-Beim Klick wird der entsprechende Zustand (`mode`) gesetzt. Nur bei aktivem Modus wird das Trainer-UI gerendert:
+When clicked, the corresponding state (`mode`) is set. The Trainer UI is only rendered when the mode is active:
 
 ```tsx
 {mode && <div className="layout-split">...</div>}
 ```
 
----
 
-## Konfigurationspanel
+## Configuration Panel
 
-Im linken Panel lässt sich konfigurieren:
+In the left panel, the following can be configured:
 
-* Anzahl der Frames (`frameCount`): Auswahl 3–6
-* Zufällig generierte Zugriffssequenz (`accessSequence`)
+* Number of frames (`frameCount`): Select 3–6
+* Randomly generated access sequence (`accessSequence`)
 
----
 
-## Zugriffssequenzanzeige
+## Access Sequence Display
 
-Darstellung als horizontale Liste:
+Displayed as a horizontal list:
 
-* Für FIFO: aktueller Schritt ist `fifoStep`
-* Für NRU: aktueller Schritt ist `step` (1-basiert)
-* Anzeige mit Symbolen: `5W` (Seite 5, Write) oder `2R` (Seite 2, Read)
+* For FIFO: current step is `fifoStep`
+* For NRU: current step is `step` (1-based)
+* Display with symbols: `5W` (Page 5, Write) or `2R` (Page 2, Read)
 
----
 
-## Seitenauswahl (PageCard)
+## Page Selection (PageCard)
 
-Komponente `PageCard`: zeigt Zahlen 0–9
+`PageCard` component: shows numbers 0–9
 
-* Drag-Source für das Ziehen auf Frame-Felder
-* Klick entfernt die Seite aus dem Frame (durch Rücksetzen auf `null`)
+* Drag source for dragging onto frame cells
+* Clicking removes the page from the frame (by resetting it to `null`)
 
----
 
-## FIFO-Modus im Detail
+## FIFO Mode in Detail
 
-### Tabelle:
+### Table:
 
-* Pro Frame eine Zeile
-* Zwei Spalten: Vorheriger Zustand (readonly) & aktueller Schritt (beschreibbar via Drop)
+* One row per frame
+* Two columns: Previous state (readonly) & current step (editable via drop)
 
-### Validierung:
+### Validation:
 
-* Button `✅ Überprüfen`: ruft `checkCurrentFifoStep()` auf
-* Zeigt Feedback (korrekt/fehlerhaft)
-* Button `➡️ Weiter`: nur aktiv, wenn vorheriger Schritt korrekt gelöst wurde
+* Button `✅ Check`: calls `checkCurrentFifoStep()`
+* Displays feedback (correct/incorrect)
+* Button `➡️ Next`: only active if the previous step is correctly solved
 
-### Logik:
+### Logic:
 
-* Tabelle (`tableData`) ist ein Array von Arrays: `tableData[row][step]`
-* Frame wird durch Drop mit Seitenzahl befüllt
-* Falsche Eingaben werden über `errorTable[row][step]` rot markiert
+* Table (`tableData`) is an array of arrays: `tableData[row][step]`
+* Frame is filled by dropping a page number
+* Incorrect inputs are highlighted in red via `errorTable[row][step]`
 
----
 
-## NRU-Modus im Detail
+## NRU Mode in Detail
 
-### Aufbau:
+### Structure:
 
-* Zwei Tabellen: Vorheriger Zustand (readonly) & Aktueller Zustand (editierbar)
-* Pro Frame werden folgende Felder angezeigt: Seite, R-Bit, M-Bit, Klasse (0–3)
+* Two tables: Previous state (readonly) & current state (editable)
+* For each frame, the following fields are displayed: Page, R-bit, M-bit, Class (0–3)
 
-### Validierungslogik:
+### Validation Logic:
 
-* Richtiges Setzen von R/M-Bits nach Zugriff
-* Auswahl der Seite mit niedrigster Klasse zur Ersetzung
-* R-Bits werden alle 4 Schritte zurückgesetzt
+* Correctly setting R/M bits after access
+* Choosing the page with the lowest class for replacement
+* R-bits are reset every 4 steps
 
-### Interaktion:
+### Interaction:
 
-* R/M-Bits über Checkbox steuerbar (außer im ersten Schritt)
-* Page-Zelle via Drop beschreibbar
+* R/M bits are controlled via checkboxes (except in the first step)
+* Page cell is editable via drop
 
 ### Navigation:
 
-* Schritt zurück (`⬅️ Zurück`) immer möglich
-* Schritt vor (`➡️ Weiter`) nur bei korrekter Eingabe
+* Step back (`⬅️ Back`) is always possible
+* Step forward (`➡️ Next`) only available when the input is correct
 
 ### Feedback:
 
-* Erfolg (✅), Fehler (❌) oder Hinweise (⚠️)
-* Anzeige unterhalb der Buttons
+* Success (✅), Error (❌), or Hints (⚠️)
+* Displayed below the buttons
 
----
 
 ## SuccessModal & Leaderboard
 
 ### SuccessModal:
 
-* Wird nach erfolgreicher Lösung von 10 Schritten angezeigt
-* Zeigt: Zeit, Score, Token (zum Teilen)
-* Benutzername kann eingegeben und Score gespeichert werden (`handleSaveScore`)
+* Shown after successfully completing 10 steps
+* Displays: Time, Score, Token (for sharing)
+* Username can be entered, and the score can be saved (`handleSaveScore`)
 
 ### Leaderboard:
 
-* Am unteren Ende der Seite
-* Immer sichtbar
-* Holt sich Scores über Tabelle "paging"
+* Located at the bottom of the page
+* Always visible
+* Fetches scores from the "paging" table
 
----
 
-## State-Management und Hooks
+## State Management and Hooks
 
-### Relevante States:
+### Relevant States:
 
 * `mode`, `frameCount`, `accessSequence`
 * FIFO: `fifoStep`, `tableData`, `errorTable`, `fifoMessage`, `fifoStepCorrect`
 * NRU: `step`, `currentFrames`, `userHistory`, `feedback`, `nruStepCorrect`
 * `showSuccessModal`, `score`, `taskToken`, `leaderboardData`
 
-### Zeitsteuerung:
+### Time Control:
 
-* `elapsedTime` (gestartet bei Aufgabengenerierung)
-* `timeNeeded` wird bei Erfolg gesetzt und in Modal angezeigt
+* `elapsedTime` (starts at task generation)
+* `timeNeeded` is set upon success and displayed in the modal
+
+
+## Drag & Drop Behavior
+
+* Page elements are draggable (PageCard)
+* Frame cells allow `onDrop`
+* Content is passed via `dataTransfer.getData("text/plain")`
+* Upon drop: Page is set in the corresponding frame cell
+* Reset by clicking
+
+
+## Error Messages and Validation
+
+* Incorrect inputs are visually highlighted (e.g., red cell)
+* Textual feedback with icons ✅, ❌, ⚠️
+* Progress is blocked if the current input is incorrect
+* Validation occurs via specific logic (e.g., `checkCurrentFifoStep`, `validateStep`)
+
+
+## Extension Ideas
+
+* Additional modes: LRU, Second Chance, Clock
+* Explanatory tooltips for classes, algorithms, and frames
+* Step-by-step animations for illustration
+* Export feature for solutions
+* User accounts with saved results
+* Dark mode, accessibility, mobile UI optimization
+
+
+## Conclusion
+
+The Paging Trainer is an interactive learning component to illustrate page replacement strategies. The combination of drag & drop, validation, gamification, and clear UI makes it particularly suitable for educational use in universities or self-study.
 
 ---
-
-## Drag & Drop Verhalten
-
-* Seiten-Elemente sind draggable (PageCard)
-* Frame-Zellen erlauben `onDrop`
-* Inhalt wird mit `dataTransfer.getData("text/plain")` übergeben
-* Beim Drop: Setzen der Seite im entsprechenden Frame-Feld
-* Rücksetzen durch Klick
-
----
-
-## Fehlermeldungen und Validierung
-
-* Falsche Eingaben werden visuell hervorgehoben (z. B. rote Zelle)
-* Textuelles Feedback mit Icons ✅, ❌, ⚠️
-* Fortschritt blockiert, wenn aktuelle Eingabe nicht korrekt
-* Validierung erfolgt durch spezifische Logik (z. B. `checkCurrentFifoStep`, `validateStep`)
-
----
-
-## Erweiterungsideen
-
-* Weitere Modi: LRU, Second Chance, Clock
-* Erklärende Tooltips zu Klassen, Algorithmen, Frames
-* Schrittweise Animationen zur Veranschaulichung
-* Exportfunktion für Lösungen
-* Benutzerkonten mit gespeicherten Ergebnissen
-* Dark Mode, Barrierefreiheit, Mobile UI-Optimierung
-
----
-
-## Fazit
-
-Der Paging Trainer ist eine interaktive Lernkomponente zur Veranschaulichung von Seitenersetzungsstrategien. Die Kombination aus Drag & Drop, Validierung, Gamification und klarer UI macht ihn besonders geeignet für den didaktischen Einsatz an Hochschulen oder im Selbststudium.
 
 # Documentation: `SchedulerTrainer.tsx`
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-- Einleitung
-- Komponentenstruktur
-- Hauptfunktionalitäten
-- State-Management
-- Algorithmus-Implementierung
-- Benutzerinteraktion
-- Validierung und Feedback
-- Erfolgsanzeige und Leaderboard
-- Zeitmanagement
-- Erweiterungsideen
-- Fazit
+* Introduction
+* Component Structure
+* Main Features
+* State Management
+* Algorithm Implementation
+* User Interaction
+* Validation and Feedback
+* Success Display and Leaderboard
+* Time Management
+* Extension Ideas
+* Conclusion
 
-## Einleitung
 
-Der Scheduler Trainer simuliert den Earliest Eligible Virtual Deadline First (EEVDF) Scheduling-Algorithmus, der in Betriebssystemen zur CPU-Zeitplanung verwendet wird.  
-Die Komponente ermöglicht es Benutzern, interaktiv Scheduling-Entscheidungen zu treffen und diese auf Korrektheit überprüfen zu lassen.
+## Introduction
 
-## Komponentenstruktur
+The Scheduler Trainer simulates the Earliest Eligible Virtual Deadline First (EEVDF) scheduling algorithm, which is used in operating systems for CPU scheduling.
+This component allows users to make scheduling decisions interactively and check them for correctness.
 
-- MainLayout: Wrapper-Komponente mit Header und Timer  
-- SuccessModal: Erfolgsmeldung nach Abschluss  
-- Leaderboard: Bestenliste der Highscores  
-- GanttChart: Visuelle Darstellung des Scheduling-Verlaufs  
-- Card-Komponenten: UI-Elemente aus ShadCN  
-- Modal: Dialog für Warnungen und Informationen  
 
-## Hauptfunktionalitäten
+## Component Structure
 
-### Task-Generierung
+* **MainLayout**: Wrapper component with header and timer
+* **SuccessModal**: Success message upon completion
+* **Leaderboard**: Highscore leaderboard
+* **GanttChart**: Visual representation of the scheduling process
+* **Card Components**: UI elements from ShadCN
+* **Modal**: Dialog for warnings and information
 
-- Automatische Generierung von Tasks mit zufälligen Eigenschaften  
-- Persistierung des aktuellen Zustands in URL-Parametern  
 
-### Scheduling-Simulation
+## Main Features
 
-- Interaktive Auswahl des nächsten auszuführenden Tasks  
-- Verwaltung von Task-Eigenschaften:
-  - Lag  
-  - Virtual Deadline  
-  - Eligible-Status  
-  - Runs Next-Status  
+### Task Generation
 
-### Fortschrittsverfolgung
+* Automatic generation of tasks with random properties
+* Persistence of the current state in URL parameters
 
-- Protokollierung der ausgeführten Schritte  
-- Visualisierung im Gantt-Diagramm  
+### Scheduling Simulation
 
-## State-Management
+* Interactive selection of the next task to be executed
+* Management of task properties:
+  * Lag
+  * Virtual Deadline
+  * Eligible status
+  * Runs Next status
 
-### Wichtige States
+### Progress Tracking
 
-- tasks: Array der aktuellen Tasks  
-- userOrder: Reihenfolge der vom Benutzer ausgewählten Tasks  
-- elapsedTime: Vergangene Zeit in Sekunden  
-- manualInputs: Benutzereingaben zu Task-Eigenschaften  
-- stepHistory: Verlauf der ausgeführten Schritte  
-- errorMessage: Aktuelle Fehlermeldung  
+* Logging of executed steps
+* Visualization in the Gantt chart
 
-### Initialisierung
 
-- Bei Start oder Token-Änderung wird der State aus der URL initialisiert  
-- Bei ungültigem Token wird eine neue Aufgabe generiert  
+## State Management
 
-## Algorithmus-Implementierung
+### Key States
 
-### EEVDF-Logik
+* **tasks**: Array of current tasks
+* **userOrder**: Order of tasks selected by the user
+* **elapsedTime**: Time passed in seconds
+* **manualInputs**: User inputs for task properties
+* **stepHistory**: History of executed steps
+* **errorMessage**: Current error message
 
-- Eligible Check: isTaskEligible() prüft, ob ein Task ausführbar ist  
-- Task Selection: isTaskExecutable() bestimmt den korrekten nächsten Task  
-- Value Validation: verifyTaskValues() prüft Lag und Virtual Deadline  
-- Score Calculation: calculateScore() berechnet die Punktzahl basierend auf Zeit und Versuchen  
+### Initialization
 
-## Benutzerinteraktion
+* When starting or changing the token, the state is initialized from the URL
+* A new task is generated for invalid tokens
 
-### Eingabefelder
+## Algorithm Implementation
 
-- Numerische Eingaben für Lag und Virtual Deadline  
-- Checkboxen für Eligible- und Runs Next-Status  
+### EEVDF Logic
 
-### Aktionen
+* **Eligible Check**: `isTaskEligible()` checks whether a task is executable
+* **Task Selection**: `isTaskExecutable()` determines the correct next task
+* **Value Validation**: `verifyTaskValues()` checks lag and virtual deadline
+* **Score Calculation**: `calculateScore()` calculates the score based on time and attempts
 
-- Zeitschritt prüfen: Validiert die aktuelle Auswahl  
-- Eingaben zurücksetzen: Setzt alle Benutzereingaben zurück  
-- Neue Aufgabe: Generiert eine neue Aufgabenstellung  
 
-## Validierung und Feedback
+## User Interaction
 
-### Fehlererkennung
+### Input Fields
 
-- Falsche Task-Auswahl  
-- Inkonsistente Werte für Lag oder Virtual Deadline  
-- Falsche Eligible-Markierungen  
+* Numeric inputs for lag and virtual deadline
+* Checkboxes for eligible and runs next status
 
-### Feedback-Mechanismen
+### Actions
 
-- Visuelle Hervorhebung von Fehlern  
-- Textuelle Fehlermeldungen mit Emoji-Icons  
-- Fortschrittsanzeige (korrekte Schritte in Folge)  
+* **Check time step**: Validates the current selection
+* **Reset inputs**: Resets all user inputs
+* **New task**: Generates a new task
 
-## Erfolgsanzeige und Leaderboard
+## Validation and Feedback
+
+### Error Detection
+
+* Incorrect task selection
+* Inconsistent values for lag or virtual deadline
+* Incorrect eligible status markings
+
+### Feedback Mechanisms
+
+* Visual highlighting of errors
+* Textual error messages with emoji icons
+* Progress display (correct steps in a row)
+
+
+## Success Display and Leaderboard
 
 ### SuccessModal
 
-Wird nach 5 korrekten Schritten in Folge angezeigt und zeigt:
+Shown after 5 correct steps in a row, displaying:
 
-- Benötigte Zeit  
-- Erreichte Punktzahl  
-- Teilbaren Token  
-- Ermöglicht das Speichern des Scores  
+* Time taken
+* Score achieved
+* Shareable token
+* Allows saving the score
 
 ### Leaderboard
 
-- Anzeige der Bestenliste  
-- Automatische Aktualisierung bei neuen Einträgen  
-
-## Zeitmanagement
-
-### Timer-Funktionalität
-
-- Läuft während der Aufgabenbearbeitung  
-- Wird beim Erfolg angehalten  
-- Formatierte Anzeige (MM:SS)  
-
-## Erweiterungsideen
-
-- Erweiterte Visualisierungen des Scheduling-Verlaufs  
-- Detailliertere Erklärungen des Algorithmus  
-- Mehrere Schwierigkeitsgrade  
-- Schritt-für-Schritt-Anleitung für Anfänger  
-- Exportfunktion für Lösungen  
-- Dark Mode und verbesserte Barrierefreiheit  
-
-## Fazit
-
-Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis des EEVDF-Scheduling-Algorithmus.  
-Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
+* Display of the highscore leaderboard
+* Automatic updates for new entries
 
 
+## Time Management
+
+### Timer Functionality
+
+* Runs during task processing
+* Stops upon success
+* Display in formatted (MM\:SS)
+
+
+## Extension Ideas
+
+* Advanced visualizations of the scheduling process
+* More detailed explanations of the algorithm
+* Multiple difficulty levels
+* Step-by-step tutorial for beginners
+* Export function for solutions
+* Dark Mode and improved accessibility
+
+
+## Conclusion
+
+The Scheduler Trainer offers an interactive learning environment for understanding the EEVDF scheduling algorithm.
+By combining theoretical background, practical application, and gamification elements, the component is particularly suitable for use in education and for self-study.
+
+---
+
+# Documentation: `DeadlockTrainer.tsx`
+
+## Table of Contents
+
+* Introduction
+* Component Structure
+* Main Features
+* State Management
+* Algorithm Implementation
+* User Interaction
+* Graph Visualization
+* Validation and Feedback
+* Success Display and Leaderboard
+* Time Management
+* Animations and Visual Effects
+* Extension Ideas
+* Conclusion
+
+
+## Introduction
+
+The Deadlock Trainer simulates deadlock detection in operating systems through the interactive search for cycles in Resource Allocation Graphs (RAG).
+The component allows users to explore paths by clicking on nodes and identify deadlock cycles.
+
+
+## Component Structure
+
+* **MainLayout**: Wrapper component with header and timer
+* **SuccessModal**: Success message after completing cycle detection
+* **Leaderboard**: Highscore leaderboard
+* **Card Components**: UI elements from ShadCN
+* **Modal**: Dialog for warnings and invalid tokens
+* **SVG Graph**: Dynamic visualization of the Resource Allocation Graph
+
+
+## Main Features
+
+### Graph Generation
+
+* Automatic generation of Resource Allocation Graphs with processes and resources
+* Persistence of the current state in URL parameters
+* Random positioning of nodes for optimal display
+
+### Cycle Detection
+
+* Interactive path exploration through node clicks
+* Automatic detection of deadlock cycles
+* Differentiation between already found and new cycles
+* Normalization of cycles to prevent duplicates
+
+### Graph Navigation
+
+* Path tracking with visual highlighting
+* Backtracking to previous nodes
+* Validation of edge connections
+* Reset functionality for new paths
+
+
+## State Management
+
+### Key States
+
+* **task**: Current Resource Allocation Graph with nodes and edges
+* **state**: DeadlockState with visitedNodes, highlightedPath, currentNode, foundCycles
+* **totalClicks**: Number of node clicks for scoring
+* **showCycleAnimation**: Array for cycle animation
+* **feedback**: Current user feedback
+
+### Graph State
+
+* **visitedNodes**: Array of visited nodes in the current path
+* **highlightedPath**: Visually highlighted path
+* **highlightedEdges**: Highlighted edges in the current path
+* **foundCycles**: Array of all detected cycles
+* **isCompleted**: Boolean for task completion
+
+
+## Algorithm Implementation
+
+### Cycle Detection Logic
+
+* **checkForCycle()**: Detects cycles in the current path
+* **normalizeCycle()**: Normalizes cycles for comparison purposes
+* **areAllCyclesFound()**: Checks if all cycles have been found
+* **calculateDeadlockScore()**: Calculates score based on time, clicks, and detected cycles
+
+### Graph Validation
+
+* **isValidNextNode()**: Validates possible next steps
+* **getPossibleNextNodes()**: Determines reachable neighboring nodes
+* **backtrackToNode()**: Implements backtracking functionality
+
+
+## User Interaction
+
+### Node Selection
+
+* Clicking a node starts or extends the current path
+* Clicking already visited nodes checks for cycles or backtracking
+* Clicking the current node deselects the node or shows a warning
+
+### Navigation
+
+* **Forward**: Following edges to new nodes
+* **Backward**: Backtracking to the previous node in the path
+* **Reset**: Reset the current path without starting a new task
+
+### Feedback System
+
+* Immediate feedback on invalid moves
+* Success notification upon cycle detection
+* Progress display (found cycles / total cycles)
+
+
+## Graph Visualization
+
+### SVG Rendering
+
+* Dynamic calculation of the viewbox based on node positions
+* Responsive rendering for different screen sizes
+* Separate rendering phases: edges → nodes → arrowheads
+
+### Edge Handling
+
+* Straight lines for simple connections
+* Curved Bézier curves for overlapping or blocked edges
+* Intelligent curve calculation to avoid intermediate nodes
+* Bidirectional edges with different curve directions
+
+### Node Types
+
+* Circles for processes (process nodes)
+* Rectangles for resources (resource nodes)
+* Visual distinction using CSS classes
+* State-dependent highlighting (visited, current, cycle)
+
+### Animations
+
+* Cycle animation upon successful detection
+* Smooth transitions for state changes
+* CSS-based highlighting effects
+
+
+## Validation and Feedback
+
+### Error Detection
+
+* Invalid edge connections
+* Already found cycles
+* Incomplete or trivial cycles (≤2 nodes)
+
+### Feedback Mechanisms
+
+* Textual messages with delay
+* Visual highlighting of paths and cycles
+* Color coding: Green for success, Red for errors
+* Icon-based user guidance
+
+
+## Success Display and Leaderboard
+
+### SuccessModal
+
+Shown after detecting all cycles, displaying:
+
+* Number of found cycles
+* Time and clicks taken
+* Calculated score
+* Token sharing functionality
+
+### Scoring System
+
+* Base points for full cycle detection
+* Time bonus for quick solutions
+* Efficiency bonus for fewer clicks
+* Penalty for excessive clicks
+
+### Leaderboard
+
+* Display of the highscore leaderboard for "deadlock" table
+* Automatic update with new entries
+* Sorted by score (descending)
+
+
+## Time Management
+
+### Timer Functionality
+
+* Continuous time measurement during the task
+* Display in header (MM\:SS format)
+* Stops upon successful completion
+* Reset when starting new tasks
+
+
+## Animations and Visual Effects
+
+### Cycle Animation
+
+* 2-second animation upon cycle detection
+* Highlighting of all nodes and edges in the detected cycle
+* CSS classes for smooth transitions
+
+### Interactive Highlighting
+
+* Hover effects for nodes
+* Path highlighting during navigation
+* Edge highlighting for current connections
+
+
+## Extension Ideas
+
+* Different graph topologies and difficulty levels
+* Step-by-step tutorial for beginners
+* Advanced visualizations (3D graphs, force layout)
+* Export of found cycles as solution documentation
+* Multiplayer mode for collaborative deadlock detection
+* Integration of theoretical explanations of deadlock types
+
+
+## Conclusion
+
+The Deadlock Trainer provides a highly interactive learning environment for understanding deadlock detection in operating systems.
+By combining visual graph representation, intuitive user interaction, and gamification elements, the component is particularly suited for use in computer science education and for self-learning of operating system concepts.
+
+---
+
+
+
+
+# Documentation: `BankerTrainer.tsx`
+
+## Table of Contents
+
+1. [Introduction](#introduction)
+2. [Component Structure](#component-structure)
+3. [Task Generation and Initialization](#task-generation-and-initialization)
+4. [User Interaction](#user-interaction)
+5. [Validation and Feedback](#validation-and-feedback)
+6. [Success Modal & Leaderboard](#success-modal--leaderboard)
+7. [State Management](#state-management)
+8. [Timer and Scoring](#timer-and-scoring)
+9. [Extension Ideas](#extension-ideas)
+
+10. [Algorithm Flow Diagram](#algorithm-flow-diagram)
+
+---
+
+## Introduction
+
+The Banker Trainer simulates the Banker's Algorithm for resource allocation and deadlock avoidance in operating systems. Users interactively select processes to build a safe sequence or identify unsafe states, deepening their understanding of resource management and system safety.
+
+---
+
+## Algorithm Flow Diagram
+
+To better understand the logic behind the Banker's Algorithm, you can view the flow diagram:
+
+- [View Banker's Algorithm Flow Diagram](./Algorithm_Flow.png)
+
+Clicking the link above will open the diagram that visually explains the decision process and steps of the algorithm as implemented in this project.
+
+---
+
+## Safe and Unsafe State Logic
+
+
+The core of the Banker's Algorithm is to determine whether the system is in a **safe** or **unsafe** state. This is done by simulating the possible execution of all unfinished processes, given the current resource situation. The following logic and functions are used:
+
+- **Available**: The current vector of available resources.
+- **Max**: The maximum demand matrix for each process and resource.
+- **Allocation**: The current allocation matrix for each process and resource.
+- **Need**: The remaining resources each process may still request (`Need = Max - Allocation`).
+- **Finished**: A boolean array indicating which processes have already completed (or been selected by the user).
+
+### Functions Used in the App
+
+To check for safe or unsafe states, the app uses the following functions from the business logic:
+
+- `canAnyProcessProceedNow(allocation, max, available, finished)`: Checks if there is at least one unfinished process whose `Need` can be satisfied with the current `Available` resources. Returns `true` if such a process exists, otherwise `false`.
+- `checkSafeSequencePartial(allocation, max, available, finished)`: Simulates the completion of all possible unfinished processes in order, given the current state, and returns `true` if a complete safe sequence exists from this point, otherwise `false`.
+
+These functions are called with the current matrices and state arrays as parameters:
+  - `allocation`: Current allocation matrix
+  - `max`: Maximum demand matrix
+  - `available`: Current available resources
+  - `finished`: Boolean array of finished processes
+
+### When is the Logic Triggered?
+
+- **After each user selection**: The app checks if the selected process can proceed (using the `need` and `available` arrays) and updates the state accordingly.
+- **When the user clicks the "Unsafe State" button**: The app first calls `canAnyProcessProceedNow` to check if any process can still run. If not, it then calls `checkSafeSequencePartial` to confirm that no safe sequence remains. If both checks confirm no process can proceed and no safe sequence exists, the system is declared unsafe.
+
+### Step-by-step Logic
+
+1. **For each unfinished process**, check if its `Need` for every resource is less than or equal to the current `Available` resources.
+2. **If such a process exists**, it can safely finish:
+    - Mark it as finished.
+    - Add its allocated resources back to `Available` (simulating its completion and resource release).
+    - Repeat the check for the next unfinished process.
+3. **If no unfinished process can proceed** (i.e., for all unfinished processes, `Need > Available` for at least one resource), the system is in an **unsafe state**.
+4. **If all processes can finish in some order**, the system is in a **safe state**.
+
+This logic is implemented in the app using the `need`, `available`, and `finished` arrays. The check is performed both after each user selection and when the user claims an unsafe state. The algorithm simulates the possible orderings to see if a complete safe sequence exists or not.
+
+**In summary:**
+- If at least one unfinished process can proceed with the current available resources, the system may still be safe.
+- If no unfinished process can proceed, the system is unsafe from the current state.
+
+---
+
+## Component Structure
+
+- **MainLayout**: Page wrapper with header, timer, and reset/new task controls
+- **SuccessModal**: Modal dialog shown after successful completion or correct unsafe state detection
+- **Leaderboard**: Displays the highscore table for the "banker" algorithm
+- **Card, CardHeader, CardContent, Table**: ShadCN UI components for matrix and resource display
+- **Modal**: Dialog for invalid token warnings
+
+---
+
+## Task Generation and Initialization
+
+- On page load or when a token is present in the URL, a new task is generated or loaded from the token
+- Each task consists of:
+  - Allocation matrix
+  - Max matrix
+  - Available resources vector
+  - Need matrix (calculated)
+  - Safety status (precomputed)
+- The task is encoded as a token for sharing and reproducibility
+
+---
+
+## User Interaction
+
+- Users select processes (rows) in the correct order to build a safe sequence
+- Each selection updates the available resources and marks the process as finished
+- If a process cannot proceed safely, the user can press the "Unsafe State" button to check if the system is in an unsafe state
+- The current safe sequence is displayed and updated after each selection
+- Feedback is shown for each action (correct/incorrect selection, already selected, etc.)
+
+---
+
+## Validation and Feedback
+
+- The app checks if the selected process can proceed (need ≤ available)
+- If all processes are selected in a safe order, the task is solved and the success modal appears
+- If the user claims an unsafe state, the app checks if no further process can proceed and validates the claim
+- Feedback messages are shown for each action, including errors and success
+
+---
+
+## Success Modal & Leaderboard
+
+- After solving the task or correctly identifying an unsafe state, a modal displays:
+  - Success message
+  - Time needed
+  - Score (based on time and attempts)
+  - Task token (for sharing)
+  - Option to save score with username
+- The leaderboard for the "banker" table is always visible at the bottom of the page
+
+---
+
+## State Management
+
+### Key States
+
+- `task`: Current Banker task (matrices, available, etc.)
+- `safeSequence`: Array of selected process IDs
+- `available`: Current available resources
+- `feedback`: Message and correctness for user actions
+- `showSuccessModal`: Whether the success modal is open
+- `showWarningModal`: Whether the invalid token modal is open
+- `successMessage`, `timeNeeded`, `score`: Shown in the modal
+- `startTime`, `elapsedTime`: Timer state
+- `selectedRows`: Indices of selected processes
+- `attempts`: Number of incorrect actions
+- `finished`: Boolean array for finished processes
+
+---
+
+## Timer and Scoring
+
+- Timer starts on task generation or load
+- Elapsed time is displayed and used for scoring
+- Score is calculated as: `100 - (0.5 × seconds) - (25 × wrong attempts)` (minimum 0)
+- Time and score are shown in the success modal and leaderboard
+
+---
+
+## Extension Ideas
+
+- Add step-by-step explanations for each selection
+- Support for custom matrix sizes or resource types
+- Visualization of the algorithm's internal state transitions
+- More advanced deadlock scenarios or multi-resource types
+
+---

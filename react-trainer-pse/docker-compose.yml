@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ../database-api
+    container_name: backend
+    environment:
+      - DATABASE_URL=postgres://balkan:balkan@141.100.232.166:5432/stakkenan
+    ports:
+      - 3001:3001
+    restart: always
+
+  nginx:
+    image: nginx:latest
+    container_name: frontend
+    ports:
+      - 3030:80
+    volumes:
+      - ./dist:/usr/share/nginx/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+    restart: always
