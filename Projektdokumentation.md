@@ -787,7 +787,6 @@ The `HomePage` is the entry point for users, providing a clear and attractive wa
 12. [Error Messages and Validation](#error-messages-and-validation)
 13. [Extension Ideas](#extension-ideas)
 
----
 
 ## Introduction
 
@@ -795,7 +794,6 @@ The Paging Trainer simulates the behavior of page replacement algorithms (e.g., 
 
 The goal is to create an educational tool with a gamification approach: correct solutions, scores, time tracking, and a leaderboard.
 
----
 
 ## Component Structure
 
@@ -805,7 +803,6 @@ The goal is to create an educational tool with a gamification approach: correct 
 * `Card`, `CardHeader`, `CardContent`, `CardFooter`: ShadCN UI components
 * `PageCard`: Component for selectable pages (0–9)
 
----
 
 ## Mode Selection (FIFO, NRU, ...)
 
@@ -819,7 +816,6 @@ When clicked, the corresponding state (`mode`) is set. The Trainer UI is only re
 {mode && <div className="layout-split">...</div>}
 ```
 
----
 
 ## Configuration Panel
 
@@ -828,7 +824,6 @@ In the left panel, the following can be configured:
 * Number of frames (`frameCount`): Select 3–6
 * Randomly generated access sequence (`accessSequence`)
 
----
 
 ## Access Sequence Display
 
@@ -838,7 +833,6 @@ Displayed as a horizontal list:
 * For NRU: current step is `step` (1-based)
 * Display with symbols: `5W` (Page 5, Write) or `2R` (Page 2, Read)
 
----
 
 ## Page Selection (PageCard)
 
@@ -847,7 +841,6 @@ Displayed as a horizontal list:
 * Drag source for dragging onto frame cells
 * Clicking removes the page from the frame (by resetting it to `null`)
 
----
 
 ## FIFO Mode in Detail
 
@@ -868,7 +861,6 @@ Displayed as a horizontal list:
 * Frame is filled by dropping a page number
 * Incorrect inputs are highlighted in red via `errorTable[row][step]`
 
----
 
 ## NRU Mode in Detail
 
@@ -898,7 +890,6 @@ Displayed as a horizontal list:
 * Success (✅), Error (❌), or Hints (⚠️)
 * Displayed below the buttons
 
----
 
 ## SuccessModal & Leaderboard
 
@@ -914,7 +905,6 @@ Displayed as a horizontal list:
 * Always visible
 * Fetches scores from the "paging" table
 
----
 
 ## State Management and Hooks
 
@@ -930,7 +920,6 @@ Displayed as a horizontal list:
 * `elapsedTime` (starts at task generation)
 * `timeNeeded` is set upon success and displayed in the modal
 
----
 
 ## Drag & Drop Behavior
 
@@ -940,7 +929,6 @@ Displayed as a horizontal list:
 * Upon drop: Page is set in the corresponding frame cell
 * Reset by clicking
 
----
 
 ## Error Messages and Validation
 
@@ -949,7 +937,6 @@ Displayed as a horizontal list:
 * Progress is blocked if the current input is incorrect
 * Validation occurs via specific logic (e.g., `checkCurrentFifoStep`, `validateStep`)
 
----
 
 ## Extension Ideas
 
@@ -960,7 +947,6 @@ Displayed as a horizontal list:
 * User accounts with saved results
 * Dark mode, accessibility, mobile UI optimization
 
----
 
 ## Conclusion
 
@@ -984,14 +970,12 @@ The Paging Trainer is an interactive learning component to illustrate page repla
 * Extension Ideas
 * Conclusion
 
----
 
 ## Introduction
 
 The Scheduler Trainer simulates the Earliest Eligible Virtual Deadline First (EEVDF) scheduling algorithm, which is used in operating systems for CPU scheduling.
 This component allows users to make scheduling decisions interactively and check them for correctness.
 
----
 
 ## Component Structure
 
@@ -1002,7 +986,6 @@ This component allows users to make scheduling decisions interactively and check
 * **Card Components**: UI elements from ShadCN
 * **Modal**: Dialog for warnings and information
 
----
 
 ## Main Features
 
@@ -1025,7 +1008,6 @@ This component allows users to make scheduling decisions interactively and check
 * Logging of executed steps
 * Visualization in the Gantt chart
 
----
 
 ## State Management
 
@@ -1043,8 +1025,6 @@ This component allows users to make scheduling decisions interactively and check
 * When starting or changing the token, the state is initialized from the URL
 * A new task is generated for invalid tokens
 
----
-
 ## Algorithm Implementation
 
 ### EEVDF Logic
@@ -1054,7 +1034,6 @@ This component allows users to make scheduling decisions interactively and check
 * **Value Validation**: `verifyTaskValues()` checks lag and virtual deadline
 * **Score Calculation**: `calculateScore()` calculates the score based on time and attempts
 
----
 
 ## User Interaction
 
@@ -1068,8 +1047,6 @@ This component allows users to make scheduling decisions interactively and check
 * **Check time step**: Validates the current selection
 * **Reset inputs**: Resets all user inputs
 * **New task**: Generates a new task
-
----
 
 ## Validation and Feedback
 
@@ -1085,7 +1062,6 @@ This component allows users to make scheduling decisions interactively and check
 * Textual error messages with emoji icons
 * Progress display (correct steps in a row)
 
----
 
 ## Success Display and Leaderboard
 
@@ -1103,7 +1079,6 @@ Shown after 5 correct steps in a row, displaying:
 * Display of the highscore leaderboard
 * Automatic updates for new entries
 
----
 
 ## Time Management
 
@@ -1113,7 +1088,6 @@ Shown after 5 correct steps in a row, displaying:
 * Stops upon success
 * Display in formatted (MM\:SS)
 
----
 
 ## Extension Ideas
 
@@ -1124,223 +1098,238 @@ Shown after 5 correct steps in a row, displaying:
 * Export function for solutions
 * Dark Mode and improved accessibility
 
----
 
 ## Conclusion
 
 The Scheduler Trainer offers an interactive learning environment for understanding the EEVDF scheduling algorithm.
 By combining theoretical background, practical application, and gamification elements, the component is particularly suitable for use in education and for self-study.
 
+---
 
 # Documentation: `DeadlockTrainer.tsx`
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-- Einleitung
-- Komponentenstruktur
-- Hauptfunktionalitäten
-- State-Management
-- Algorithmus-Implementierung
-- Benutzerinteraktion
-- Graph-Visualisierung
-- Validierung und Feedback
-- Erfolgsanzeige und Leaderboard
-- Zeitmanagement
-- Animationen und Visualeffekte
-- Erweiterungsideen
-- Fazit
+* Introduction
+* Component Structure
+* Main Features
+* State Management
+* Algorithm Implementation
+* User Interaction
+* Graph Visualization
+* Validation and Feedback
+* Success Display and Leaderboard
+* Time Management
+* Animations and Visual Effects
+* Extension Ideas
+* Conclusion
 
-## Einleitung
 
-Der Deadlock Trainer simuliert die Deadlock-Erkennung in Betriebssystemen durch die interaktive Suche nach Zyklen in Resource Allocation Graphs (RAG).
-Die Komponente ermöglicht es Benutzern, durch Klicken auf Knoten Pfade zu erkunden und Deadlock-Zyklen zu identifizieren.
+## Introduction
 
-## Komponentenstruktur
+The Deadlock Trainer simulates deadlock detection in operating systems through the interactive search for cycles in Resource Allocation Graphs (RAG).
+The component allows users to explore paths by clicking on nodes and identify deadlock cycles.
 
-- MainLayout: Wrapper-Komponente mit Header und Timer
-- SuccessModal: Erfolgsmeldung nach vollständiger Zyklenerkennung
-- Leaderboard: Bestenliste der Highscores
-- Card-Komponenten: UI-Elemente aus ShadCN
-- Modal: Dialog für Warnungen und ungültige Tokens
-- SVG-Graph: Dynamische Visualisierung des Resource Allocation Graphs
 
-## Hauptfunktionalitäten
+## Component Structure
 
-### Graph-Generierung
+* **MainLayout**: Wrapper component with header and timer
+* **SuccessModal**: Success message after completing cycle detection
+* **Leaderboard**: Highscore leaderboard
+* **Card Components**: UI elements from ShadCN
+* **Modal**: Dialog for warnings and invalid tokens
+* **SVG Graph**: Dynamic visualization of the Resource Allocation Graph
 
-- Automatische Generierung von Resource Allocation Graphs mit Prozessen und Ressourcen
-- Persistierung des aktuellen Zustands in URL-Parametern
-- Zufällige Positionierung von Knoten für optimale Darstellung
+
+## Main Features
+
+### Graph Generation
+
+* Automatic generation of Resource Allocation Graphs with processes and resources
+* Persistence of the current state in URL parameters
+* Random positioning of nodes for optimal display
 
 ### Cycle Detection
 
-- Interaktive Pfaderkundung durch Knotenklicks
-- Automatische Erkennung von Deadlock-Zyklen
-- Unterscheidung zwischen bereits gefundenen und neuen Zyklen
-- Normalisierung von Zyklen zur Duplikatsvermeidung
+* Interactive path exploration through node clicks
+* Automatic detection of deadlock cycles
+* Differentiation between already found and new cycles
+* Normalization of cycles to prevent duplicates
 
-### Graph-Navigation
+### Graph Navigation
 
-- Pfadverfolgung mit visueller Hervorhebung
-- Backtracking zu vorherigen Knoten
-- Validierung von Kantenverbindungen
-- Reset-Funktionalität für neue Pfade
+* Path tracking with visual highlighting
+* Backtracking to previous nodes
+* Validation of edge connections
+* Reset functionality for new paths
 
-## State-Management
 
-### Wichtige States
+## State Management
 
-- task: Aktueller Resource Allocation Graph mit Knoten und Kanten
-- state: DeadlockState mit visitedNodes, highlightedPath, currentNode, foundCycles
-- totalClicks: Anzahl der Knotenklicks für Scoring
-- showCycleAnimation: Array für Zyklus-Animation
-- feedback: Aktuelle Benutzer-Rückmeldung
+### Key States
 
-### Graph-Zustand
+* **task**: Current Resource Allocation Graph with nodes and edges
+* **state**: DeadlockState with visitedNodes, highlightedPath, currentNode, foundCycles
+* **totalClicks**: Number of node clicks for scoring
+* **showCycleAnimation**: Array for cycle animation
+* **feedback**: Current user feedback
 
-- visitedNodes: Array der besuchten Knoten im aktuellen Pfad
-- highlightedPath: Visuell hervorgehobener Pfad
-- highlightedEdges: Hervorgehobene Kanten im aktuellen Pfad
-- foundCycles: Array aller bereits entdeckten Zyklen
-- isCompleted: Boolean für Aufgabenvollendung
+### Graph State
 
-## Algorithmus-Implementierung
+* **visitedNodes**: Array of visited nodes in the current path
+* **highlightedPath**: Visually highlighted path
+* **highlightedEdges**: Highlighted edges in the current path
+* **foundCycles**: Array of all detected cycles
+* **isCompleted**: Boolean for task completion
+
+
+## Algorithm Implementation
 
 ### Cycle Detection Logic
 
-- checkForCycle(): Erkennt Zyklen im aktuellen Pfad
-- normalizeCycle(): Normalisiert Zyklen für Vergleichszwecke
-- areAllCyclesFound(): Prüft Vollständigkeit der Zyklenerkennung
-- calculateDeadlockScore(): Berechnet Score basierend auf Zeit, Klicks und gefundenen Zyklen
+* **checkForCycle()**: Detects cycles in the current path
+* **normalizeCycle()**: Normalizes cycles for comparison purposes
+* **areAllCyclesFound()**: Checks if all cycles have been found
+* **calculateDeadlockScore()**: Calculates score based on time, clicks, and detected cycles
 
-### Graph-Validierung
+### Graph Validation
 
-- isValidNextNode(): Validiert mögliche nächste Schritte
-- getPossibleNextNodes(): Bestimmt erreichbare Nachbarknoten
-- backtrackToNode(): Implementiert Rückschritt-Funktionalität
+* **isValidNextNode()**: Validates possible next steps
+* **getPossibleNextNodes()**: Determines reachable neighboring nodes
+* **backtrackToNode()**: Implements backtracking functionality
 
-## Benutzerinteraktion
 
-### Knotenauswahl
+## User Interaction
 
-- Klick auf Knoten startet oder erweitert den aktuellen Pfad
-- Klick auf bereits besuchte Knoten prüft auf Zyklus oder Backtracking
-- Klick auf aktuellen Knoten hebt Auswahl auf oder zeigt Warnung
+### Node Selection
+
+* Clicking a node starts or extends the current path
+* Clicking already visited nodes checks for cycles or backtracking
+* Clicking the current node deselects the node or shows a warning
 
 ### Navigation
 
-- Vorwärts: Folgen von Kanten zu neuen Knoten
-- Rückwärts: Backtracking zum vorherigen Knoten im Pfad
-- Reset: Zurücksetzen des aktuellen Pfads ohne neue Aufgabe
+* **Forward**: Following edges to new nodes
+* **Backward**: Backtracking to the previous node in the path
+* **Reset**: Reset the current path without starting a new task
 
-### Feedback-System
+### Feedback System
 
-- Sofortige Rückmeldung bei invaliden Zügen
-- Erfolgsbenachrichtigung bei Zyklenerkennung
-- Fortschrittsanzeige (gefundene Zyklen / Gesamtzyklen)
+* Immediate feedback on invalid moves
+* Success notification upon cycle detection
+* Progress display (found cycles / total cycles)
 
-## Graph-Visualisierung
 
-### SVG-Rendering
+## Graph Visualization
 
-- Dynamische Berechnung der Viewbox basierend auf Knotenpositionen
-- Responsive Darstellung für verschiedene Bildschirmgrößen
-- Separate Rendering-Phasen: Kanten → Knoten → Pfeilspitzen
+### SVG Rendering
 
-### Kantenbehandlung
+* Dynamic calculation of the viewbox based on node positions
+* Responsive rendering for different screen sizes
+* Separate rendering phases: edges → nodes → arrowheads
 
-- Gerade Linien für einfache Verbindungen
-- Gekrümmte Bézier-Kurven für überlappende oder blockierte Kanten
-- Intelligente Kurvenberechnung zur Vermeidung von Zwischenknoten
-- Bidirektionale Kanten mit unterschiedlichen Kurvenrichtungen
+### Edge Handling
 
-### Knotentypen
+* Straight lines for simple connections
+* Curved Bézier curves for overlapping or blocked edges
+* Intelligent curve calculation to avoid intermediate nodes
+* Bidirectional edges with different curve directions
 
-- Kreise für Prozesse (process nodes)
-- Rechtecke für Ressourcen (resource nodes)
-- Visuelle Unterscheidung durch CSS-Klassen
-- Zustandsabhängige Hervorhebung (visited, current, cycle)
+### Node Types
 
-### Animationen
+* Circles for processes (process nodes)
+* Rectangles for resources (resource nodes)
+* Visual distinction using CSS classes
+* State-dependent highlighting (visited, current, cycle)
 
-- Zyklus-Animation bei erfolgreicher Erkennung
-- Smooth Transitions für Zustandsänderungen
-- CSS-basierte Hervorhebungseffekte
+### Animations
 
-## Validierung und Feedback
+* Cycle animation upon successful detection
+* Smooth transitions for state changes
+* CSS-based highlighting effects
 
-### Fehlererkennung
 
-- Ungültige Kantenverbindungen
-- Bereits gefundene Zyklen
-- Unvollständige oder triviale Zyklen (≤2 Knoten)
+## Validation and Feedback
 
-### Feedback-Mechanismen
+### Error Detection
 
-- Textuelle Nachrichten mit Zeitverzögerung
-- Visuelle Hervorhebung von Pfaden und Zyklen
-- Color-Coding: Grün für Erfolg, Rot für Fehler
-- Icon-basierte Benutzerführung
+* Invalid edge connections
+* Already found cycles
+* Incomplete or trivial cycles (≤2 nodes)
 
-## Erfolgsanzeige und Leaderboard
+### Feedback Mechanisms
+
+* Textual messages with delay
+* Visual highlighting of paths and cycles
+* Color coding: Green for success, Red for errors
+* Icon-based user guidance
+
+
+## Success Display and Leaderboard
 
 ### SuccessModal
 
-Wird nach Erkennung aller Zyklen angezeigt:
+Shown after detecting all cycles, displaying:
 
-- Anzahl der gefundenen Zyklen
-- Benötigte Zeit und Klicks
-- Berechneter Score
-- Token-Sharing-Funktionalität
+* Number of found cycles
+* Time and clicks taken
+* Calculated score
+* Token sharing functionality
 
-### Scoring-System
+### Scoring System
 
-- Grundpunkte für vollständige Zyklenerkennung
-- Zeitbonus für schnelle Lösung
-- Effizienzbonus für wenige Klicks
-- Malus für übermäßige Klicks
+* Base points for full cycle detection
+* Time bonus for quick solutions
+* Efficiency bonus for fewer clicks
+* Penalty for excessive clicks
 
 ### Leaderboard
 
-- Anzeige der Bestenliste für "deadlock"-Tabelle
-- Automatische Aktualisierung bei neuen Einträgen
-- Sortierung nach Score (absteigend)
+* Display of the highscore leaderboard for "deadlock" table
+* Automatic update with new entries
+* Sorted by score (descending)
 
-## Zeitmanagement
 
-### Timer-Funktionalität
+## Time Management
 
-- Kontinuierliche Zeitmessung während der Aufgabe
-- Anzeige im Header (MM:SS-Format)
-- Stop bei erfolgreicher Vollendung
-- Reset bei neuen Aufgaben
+### Timer Functionality
 
-## Animationen und Visualeffekte
+* Continuous time measurement during the task
+* Display in header (MM\:SS format)
+* Stops upon successful completion
+* Reset when starting new tasks
 
-### Zyklus-Animation
 
-- 2-Sekunden-Animation bei Zyklenerkennung
-- Hervorhebung aller Knoten und Kanten im gefundenen Zyklus
-- CSS-Klassen für smooth Übergänge
+## Animations and Visual Effects
 
-### Interaktive Hervorhebung
+### Cycle Animation
 
-- Hover-Effekte für Knoten
-- Path-Highlighting während Navigation
-- Edge-Highlighting für aktuelle Verbindungen
+* 2-second animation upon cycle detection
+* Highlighting of all nodes and edges in the detected cycle
+* CSS classes for smooth transitions
 
-## Erweiterungsideen
+### Interactive Highlighting
 
-- Verschiedene Graph-Topologien und Schwierigkeitsgrade
-- Schritt-für-Schritt-Tutorial für Anfänger
-- Erweiterte Visualisierungen (3D-Graphs, Force-Layout)
-- Export von gefundenen Zyklen als Lösungsdokumentation
-- Multiplayer-Modus für kollaborative Deadlock-Erkennung
-- Integration von theoretischen Erklärungen zu Deadlock-Arten
+* Hover effects for nodes
+* Path highlighting during navigation
+* Edge highlighting for current connections
 
-## Fazit
 
-Der Deadlock Trainer bietet eine hochinteraktive Lernumgebung für das Verständnis von Deadlock-Erkennung in Betriebssystemen.
-Durch die Kombination aus visueller Graph-Darstellung, intuitiver Benutzerinteraktion und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Informatik-Lehre und für das eigenständige Erlernen von Betriebssystem-Konzepten.
+## Extension Ideas
+
+* Different graph topologies and difficulty levels
+* Step-by-step tutorial for beginners
+* Advanced visualizations (3D graphs, force layout)
+* Export of found cycles as solution documentation
+* Multiplayer mode for collaborative deadlock detection
+* Integration of theoretical explanations of deadlock types
+
+
+## Conclusion
+
+The Deadlock Trainer provides a highly interactive learning environment for understanding deadlock detection in operating systems.
+By combining visual graph representation, intuitive user interaction, and gamification elements, the component is particularly suited for use in computer science education and for self-learning of operating system concepts.
+
+---
 
 
