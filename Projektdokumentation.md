@@ -1108,3 +1108,175 @@ Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis
 Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
 
 
+
+
+# Documentation: `BankerTrainer.tsx`
+
+## Table of Contents
+
+1. [Introduction](#introduction)
+2. [Component Structure](#component-structure)
+3. [Task Generation and Initialization](#task-generation-and-initialization)
+4. [User Interaction](#user-interaction)
+5. [Validation and Feedback](#validation-and-feedback)
+6. [Success Modal & Leaderboard](#success-modal--leaderboard)
+7. [State Management](#state-management)
+8. [Timer and Scoring](#timer-and-scoring)
+9. [Extension Ideas](#extension-ideas)
+
+10. [Algorithm Flow Diagram](#algorithm-flow-diagram)
+
+---
+
+## Introduction
+
+The Banker Trainer simulates the Banker's Algorithm for resource allocation and deadlock avoidance in operating systems. Users interactively select processes to build a safe sequence or identify unsafe states, deepening their understanding of resource management and system safety.
+
+---
+
+## Algorithm Flow Diagram
+
+To better understand the logic behind the Banker's Algorithm, you can view the flow diagram:
+
+- [View Banker's Algorithm Flow Diagram](./Algorithm_Flow.png)
+
+Clicking the link above will open the diagram that visually explains the decision process and steps of the algorithm as implemented in this project.
+
+---
+
+## Safe and Unsafe State Logic
+
+
+The core of the Banker's Algorithm is to determine whether the system is in a **safe** or **unsafe** state. This is done by simulating the possible execution of all unfinished processes, given the current resource situation. The following logic and functions are used:
+
+- **Available**: The current vector of available resources.
+- **Max**: The maximum demand matrix for each process and resource.
+- **Allocation**: The current allocation matrix for each process and resource.
+- **Need**: The remaining resources each process may still request (`Need = Max - Allocation`).
+- **Finished**: A boolean array indicating which processes have already completed (or been selected by the user).
+
+### Functions Used in the App
+
+To check for safe or unsafe states, the app uses the following functions from the business logic:
+
+- `canAnyProcessProceedNow(allocation, max, available, finished)`: Checks if there is at least one unfinished process whose `Need` can be satisfied with the current `Available` resources. Returns `true` if such a process exists, otherwise `false`.
+- `checkSafeSequencePartial(allocation, max, available, finished)`: Simulates the completion of all possible unfinished processes in order, given the current state, and returns `true` if a complete safe sequence exists from this point, otherwise `false`.
+
+These functions are called with the current matrices and state arrays as parameters:
+  - `allocation`: Current allocation matrix
+  - `max`: Maximum demand matrix
+  - `available`: Current available resources
+  - `finished`: Boolean array of finished processes
+
+### When is the Logic Triggered?
+
+- **After each user selection**: The app checks if the selected process can proceed (using the `need` and `available` arrays) and updates the state accordingly.
+- **When the user clicks the "Unsafe State" button**: The app first calls `canAnyProcessProceedNow` to check if any process can still run. If not, it then calls `checkSafeSequencePartial` to confirm that no safe sequence remains. If both checks confirm no process can proceed and no safe sequence exists, the system is declared unsafe.
+
+### Step-by-step Logic
+
+1. **For each unfinished process**, check if its `Need` for every resource is less than or equal to the current `Available` resources.
+2. **If such a process exists**, it can safely finish:
+    - Mark it as finished.
+    - Add its allocated resources back to `Available` (simulating its completion and resource release).
+    - Repeat the check for the next unfinished process.
+3. **If no unfinished process can proceed** (i.e., for all unfinished processes, `Need > Available` for at least one resource), the system is in an **unsafe state**.
+4. **If all processes can finish in some order**, the system is in a **safe state**.
+
+This logic is implemented in the app using the `need`, `available`, and `finished` arrays. The check is performed both after each user selection and when the user claims an unsafe state. The algorithm simulates the possible orderings to see if a complete safe sequence exists or not.
+
+**In summary:**
+- If at least one unfinished process can proceed with the current available resources, the system may still be safe.
+- If no unfinished process can proceed, the system is unsafe from the current state.
+
+---
+
+## Component Structure
+
+- **MainLayout**: Page wrapper with header, timer, and reset/new task controls
+- **SuccessModal**: Modal dialog shown after successful completion or correct unsafe state detection
+- **Leaderboard**: Displays the highscore table for the "banker" algorithm
+- **Card, CardHeader, CardContent, Table**: ShadCN UI components for matrix and resource display
+- **Modal**: Dialog for invalid token warnings
+
+---
+
+## Task Generation and Initialization
+
+- On page load or when a token is present in the URL, a new task is generated or loaded from the token
+- Each task consists of:
+  - Allocation matrix
+  - Max matrix
+  - Available resources vector
+  - Need matrix (calculated)
+  - Safety status (precomputed)
+- The task is encoded as a token for sharing and reproducibility
+
+---
+
+## User Interaction
+
+- Users select processes (rows) in the correct order to build a safe sequence
+- Each selection updates the available resources and marks the process as finished
+- If a process cannot proceed safely, the user can press the "Unsafe State" button to check if the system is in an unsafe state
+- The current safe sequence is displayed and updated after each selection
+- Feedback is shown for each action (correct/incorrect selection, already selected, etc.)
+
+---
+
+## Validation and Feedback
+
+- The app checks if the selected process can proceed (need ≤ available)
+- If all processes are selected in a safe order, the task is solved and the success modal appears
+- If the user claims an unsafe state, the app checks if no further process can proceed and validates the claim
+- Feedback messages are shown for each action, including errors and success
+
+---
+
+## Success Modal & Leaderboard
+
+- After solving the task or correctly identifying an unsafe state, a modal displays:
+  - Success message
+  - Time needed
+  - Score (based on time and attempts)
+  - Task token (for sharing)
+  - Option to save score with username
+- The leaderboard for the "banker" table is always visible at the bottom of the page
+
+---
+
+## State Management
+
+### Key States
+
+- `task`: Current Banker task (matrices, available, etc.)
+- `safeSequence`: Array of selected process IDs
+- `available`: Current available resources
+- `feedback`: Message and correctness for user actions
+- `showSuccessModal`: Whether the success modal is open
+- `showWarningModal`: Whether the invalid token modal is open
+- `successMessage`, `timeNeeded`, `score`: Shown in the modal
+- `startTime`, `elapsedTime`: Timer state
+- `selectedRows`: Indices of selected processes
+- `attempts`: Number of incorrect actions
+- `finished`: Boolean array for finished processes
+
+---
+
+## Timer and Scoring
+
+- Timer starts on task generation or load
+- Elapsed time is displayed and used for scoring
+- Score is calculated as: `100 - (0.5 × seconds) - (25 × wrong attempts)` (minimum 0)
+- Time and score are shown in the success modal and leaderboard
+
+---
+
+## Extension Ideas
+
+- Add step-by-step explanations for each selection
+- Support for custom matrix sizes or resource types
+- Visualization of the algorithm's internal state transitions
+- More advanced deadlock scenarios or multi-resource types
+
+---

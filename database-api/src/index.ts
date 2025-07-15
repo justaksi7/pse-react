@@ -9,7 +9,10 @@ import { deadlock } from "./database/schema/deadlock.schema";
 import { paging } from '../src/database/schema/paging.schema';
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost', 'http://localhost:80', 'http://localhost:3030'],
+  credentials: true // if you use cookies/auth
+}));
 app.use(express.json());
 const PORT = 3001;
 

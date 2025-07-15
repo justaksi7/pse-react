@@ -6,7 +6,7 @@ export function useFetchLeaderboard(reloadTrigger: any, table: string = "banker"
     useEffect(() => {
         const fetchLeaderboard = async () => {
             try {
-                const response = await fetch(`http://localhost:3001/leaderboard/${table}`);
+                const response = await fetch(`http://backend:3001/leaderboard/${table}`);
                 if (!response.ok) throw new Error('Fehler beim Laden des Leaderboards');
                 const data = await response.json();
                 console.log("Fetched leaderboard data:", data);
