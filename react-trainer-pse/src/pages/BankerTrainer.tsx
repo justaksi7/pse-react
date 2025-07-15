@@ -207,7 +207,7 @@ const  canAnyProcessProceedNow = (
     rowHeaders: string[],
     colHeaders: string[]
   ) => (
-    <Card className="mb-6">
+    <Card className="mb-6 bg-rgb(238, 241, 244" style={{ boxShadow: "none", border: "none" }}>
       <CardHeader>
         <CardTitle></CardTitle>
       </CardHeader>
@@ -277,7 +277,7 @@ const  canAnyProcessProceedNow = (
 
         <div className="matrix-wrapper">
           <h3>Available Resources</h3>
-          <Card className="mb-6">
+          <Card className="mb-6 bg-rgb(238, 241, 244" style={{ boxShadow: "none", border: "none" }}>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
