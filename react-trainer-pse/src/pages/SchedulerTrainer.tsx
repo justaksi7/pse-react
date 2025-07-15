@@ -12,10 +12,9 @@ import {
 } from "../trainer-business-logic/schedulerAlgorithm";
 
 import { MainLayout } from "../layouts/MainLayout";
-import "../assets/styles/SchedulerTrainer.css";
 import Modal from "../components/Modal";
 import { Leaderboard } from "../components/Leaderboard";
-import "../assets/styles/Modal.css";
+import { GanttChart } from "../components/GanttChart";
 import {
   Card,
   CardHeader,
@@ -33,130 +32,24 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
+
 const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
   const secs = (seconds % 60).toString().padStart(2, "0");
   return `${mins}:${secs}`;
 };
-function GanttChart({
-  stepHistory,
-  tasks,
-}: {
-  stepHistory: { time: number; taskId: string }[];
-  tasks: Task[];
-}) {
-  const rowHeight = 30;
-  const stepWidth = 20; // Feste Breite für jeden Schritt
-
-  const chartWidth =  1.5* stepWidth;
-
-  const colors = [
-    "#f87171", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa", "#fb923c",
-  ];
-
-  const taskColorMap = tasks.reduce<Record<string, string>>((acc, task, idx) => {
-    acc[task.id] = colors[idx % colors.length];
-    return acc;
-  }, {});
-
-  return (
-    <div style={{ fontFamily: "monospace", marginTop: 20 }}>
- 
-
-      <div style={{ display: "flex" }}>
-        {/* Y-Achse (Task Labels) */}
-        <div
-          style={{
-            width: 60,
-            paddingRight: 8,
-            borderRight: "1px solid #aaa",
-            boxSizing: "border-box",
-          }}
-        >
-          {tasks.map((task) => (
-            <div
-              key={task.id}
-              style={{
-                height: rowHeight,
-                lineHeight: `${rowHeight}px`,
-                borderBottom: "1px solid #eee",
-                fontWeight: "bold",
-              }}
-            >
-              {task.id}
-            </div>
-          ))}
-        </div>
-
-        {/* Gantt-Bereich */}
-        <div style={{ width: chartWidth }}>
-          {tasks.map((task) => {
-            const steps = stepHistory
-              .filter((s) => s.taskId === task.id)
-              .map((s) => s.time);
-
-            return (
-              <div
-                key={task.id}
-                style={{
-                  position: "relative",
-                  height: rowHeight,
-                  borderBottom: "1px solid #eee",
-                }}
-              >
-                {steps.map((step) => (
-                  <div
-                    key={step}
-                    title={`Task ${task.id} bei Schritt ${step}`}
-                    style={{
-                      position: "absolute",
-                      left: step/100 *stepWidth,
-                      top: 2,
-                      width: stepWidth - 2,
-                      height: rowHeight - 4,
-                      backgroundColor: taskColorMap[task.id],
-                      borderRadius: 2,
-                      boxSizing: "border-box",
-                    }}
-                  />
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-
-
 
 export default function SchedulerTrainer() {
   const { token } = useParams();
-  
-const initialPayloadRef = useRef<{ tasks: Task[]; userOrder: string[]; elapsedTime: number } | null>(null);
   const navigate = useNavigate();
+  const initialPayloadRef = useRef<{ tasks: Task[]; userOrder: string[]; elapsedTime: number } | null>(null);
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [userOrder, setUserOrder] = useState<string[]>([]);
   const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [timerActive, setTimerActive] = useState<boolean>(true);
-  const [stepHistory, setStepHistory] = useState<
-    { time: number; taskId: string }[]
-  >([]);
-  const [manualInputs, setManualInputs] = useState<
-    Record<
-      string,
-      {
-        lag: number;
-        virtualDeadline: number;
-        eligible: boolean;
-        runsNext: boolean;
-      }
-    >
-  >({});
+  const [stepHistory, setStepHistory] = useState<{ time: number; taskId: string }[]>([]);
+  const [manualInputs, setManualInputs] = useState<Record<string, { lag: number; virtualDeadline: number; eligible: boolean; runsNext: boolean }>>({});
   const [errorMessage, setErrorMessage] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
@@ -166,280 +59,173 @@ const initialPayloadRef = useRef<{ tasks: Task[]; userOrder: string[]; elapsedTi
   const [attempts, setAttempts] = useState<number>(0);
   const [reload, setReload] = useState(false);
   const [correctStepsInRow, setCorrectStepsInRow] = useState(0);
-   const [totalSteps, setTotalSteps] = useState(0);
 
-  
-
-
-  //const { leaderboardData, handlesaveScore, reload } = useLeaderboard("scheduler");
-
-  // Beispiel für aktuellen Task (hier der letzte Task in userOrder als Demo)
-  const task = tasks.find(t => t.id === userOrder[userOrder.length - 1]) || tasks[0] || null;
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
     if (timerActive) {
-      interval = setInterval(() => {
-        setElapsedTime(prev => prev + 1);
-      }, 1000);
+      const interval = setInterval(() => setElapsedTime(t => t + 1), 1000);
+      return () => clearInterval(interval);
     }
-    return () => clearInterval(interval);
   }, [timerActive]);
 
- const resetAllInputs = () => {
-  const newInputs = {...manualInputs};
-  tasks.forEach(task => {
-    newInputs[task.id] = {
-      lag: task.lag,
-      virtualDeadline: task.virtualDeadline,
-      eligible: false,
-      runsNext: false,
-    };
-  });
-  setManualInputs(newInputs);
-  setErrorMessage("");
-};
+  const resetAllInputs = () => {
+    const newInputs = { ...manualInputs };
+    tasks.forEach(task => {
+      newInputs[task.id] = {
+        lag: task.lag,
+        virtualDeadline: task.virtualDeadline,
+        eligible: false,
+        runsNext: false,
+      };
+    });
+    setManualInputs(newInputs);
+    setErrorMessage("");
+  };
 
+  const resetTrainer = () => {
+    const payload = initialPayloadRef.current;
+    if (!payload) return generateNewTask();
 
-
-const resetTrainer = () => {
-  if (!initialPayloadRef.current) {
-    generateNewTask();
-    return;
-  }
-
-  const payload = initialPayloadRef.current;
-
-  setTasks(payload.tasks);
-  setUserOrder([]);
-  setElapsedTime(0);
-  setTimerActive(true);
-  setErrorMessage("");
-  setScore(null);
-  setStepHistory([]);
-  setCorrectStepsInRow(0);
-  setTotalSteps(0);
-
-
-  // manualInputs direkt initialisieren
-  const initialInputs: typeof manualInputs = {};
-  payload.tasks.forEach(task => {
-    initialInputs[task.id] = {
-      lag: task.lag,
-      virtualDeadline: task.virtualDeadline,
-      eligible: false,
-      runsNext: false,
-    };
-  });
-  setManualInputs(initialInputs);
-};
-
-
-
-
-
-  const generateNewTask = () => {
-   const newTasks = generateEEVDFTasks();
-    const payload = { tasks: newTasks, userOrder: [], elapsedTime: 0 };
-    initialPayloadRef.current = payload; 
-    const newToken = btoa(JSON.stringify(payload));
- navigate(`/scheduler/${newToken}`, { replace: true });
-    setTasks(newTasks);
+    setTasks(payload.tasks);
     setUserOrder([]);
     setElapsedTime(0);
     setTimerActive(true);
     setErrorMessage("");
+    setScore(null);
+    setStepHistory([]);
+    setCorrectStepsInRow(0);
+    setAttempts(0);
+
+    const initialInputs: typeof manualInputs = {};
+    payload.tasks.forEach(task => {
+      initialInputs[task.id] = {
+        lag: task.lag,
+        virtualDeadline: task.virtualDeadline,
+        eligible: false,
+        runsNext: false,
+      };
+    });
+    setManualInputs(initialInputs);
+  };
+
+  const generateNewTask = () => {
+    const newTasks = generateEEVDFTasks();
+    const payload = { tasks: newTasks, userOrder: [], elapsedTime: 0 };
+    initialPayloadRef.current = payload;
+    navigate(`/scheduler/${btoa(JSON.stringify(payload))}`, { replace: true });
+    setTasks(newTasks);
+    setUserOrder([]);
+    setElapsedTime(0);
+    setTimerActive(true);
     setManualInputs({});
     setScore(null);
     setStepHistory([]);
-     setSuccessMessage("Herzlichen Glückwunsch! Sie haben 5 korrekte Zeitschritte in Folge abgeschlossen.");  };
+    setSuccessMessage("Herzlichen Glückwunsch! Sie haben 5 korrekte Zeitschritte in Folge abgeschlossen.");
+    setAttempts(0);
+    setCorrectStepsInRow(0);
+  };
 
   const handleSaveScore = (scoreData: { name: string; points: number }) => {
     console.log("Score gespeichert:", scoreData);
-    setReload((prev) => !prev);
+    setReload(prev => !prev);
   };
 
   useEffect(() => {
-  const initialInputs: typeof manualInputs = {};
-  tasks.forEach(task => {
-    initialInputs[task.id] = {
-      lag: task.lag,
-      virtualDeadline: task.virtualDeadline,
-      eligible: false,
-      runsNext: false,
-    };
-  });
-  setManualInputs(initialInputs);
-}, [tasks]);
-
+    const initialInputs: typeof manualInputs = {};
+    tasks.forEach(task => {
+      initialInputs[task.id] = {
+        lag: task.lag,
+        virtualDeadline: task.virtualDeadline,
+        eligible: false,
+        runsNext: false,
+      };
+    });
+    setManualInputs(initialInputs);
+  }, [tasks]);
 
   const submitStep = () => {
     const remainingTasks = tasks.filter(t => !userOrder.includes(t.id));
     if (remainingTasks.length === 0) return;
 
-    const selectedTaskId = Object.keys(manualInputs).find(
-      taskId => manualInputs[taskId]?.runsNext 
-    );
+    const selectedTaskId = Object.keys(manualInputs).find(id => manualInputs[id]?.runsNext);
+    if (!selectedTaskId) return setErrorMessage("❌ Bitte markieren Sie einen Task als 'Runs Next'");
 
-    if (!selectedTaskId) {
-      setErrorMessage("❌ Bitte markieren Sie einen Task als 'Runs Next'");
-      setAttempts((a) => a + 1);
-      return;
-    }
     const updatedTasks = tasks.map(task => {
-    const input = manualInputs[task.id];
-    if (!input) return task;
-    return {
-      ...task,
-      lag: input.lag ?? task.lag,
-      virtualDeadline: input.virtualDeadline ?? task.virtualDeadline
-    };
-  });
-
-    
+      const input = manualInputs[task.id];
+      return input ? { ...task, lag: input.lag, virtualDeadline: input.virtualDeadline } : task;
+    });
 
     const selectedTask = updatedTasks.find(t => t.id === selectedTaskId);
-    if (!selectedTask) return;
-
     const previousTask = tasks.find(t => t.id === selectedTaskId);
-    if (!previousTask) return;
-  if (!verifyTaskValues(
-    selectedTask,
-    previousTask
-  )) {
-    setErrorMessage("❌ Lag oder Virtual Deadline des ausgeführten Tasks sind falsch");
-    console.log(manualInputs["T2"].virtualDeadline)
-    setAttempts((a) => a + 1);
-    return;
-  }
+    if (!selectedTask || !previousTask) return;
 
-  if (!verifyNonExecutedTasks(
-    updatedTasks,
-    selectedTaskId,
-    tasks
-  )) {
-    setErrorMessage("❌ Werte der nicht ausgeführten Tasks sind falsch");
-    setAttempts((a) => a + 1);
+    if (!verifyTaskValues(selectedTask, previousTask)) {
+      setErrorMessage("❌ Lag oder Virtual Deadline des ausgeführten Tasks sind falsch");
+     setAttempts((prev) => prev + 1);
+      return;
+    }
 
-    return;
-  }
-
-
-
-    let allCorrectEligible = true;
-    let correctTask= true;
+    if (!verifyNonExecutedTasks(updatedTasks, selectedTaskId, tasks)) {
+      setErrorMessage("❌ Werte der nicht ausgeführten Tasks sind falsch");
+      setAttempts((prev) => prev + 1);
+      return;
+    }
 
     for (const task of remainingTasks) {
-      const input = manualInputs[task.id] || {};
-      console.log
-      const expectedEligible = isTaskEligible(task);
-      const isCorrectEligible = input.eligible===expectedEligible;
-      const expectedTask = isTaskExecutable(task,remainingTasks);
-      const isCorrectTask = input.runsNext===expectedTask;
-      console.log(isCorrectEligible);
-
-      if (!isCorrectEligible) {
-       allCorrectEligible = false;
-        break;
+      const input = manualInputs[task.id];
+      if ((input?.eligible ?? false) !== isTaskEligible(task) ||
+          (input?.runsNext ?? false) !== isTaskExecutable(task, remainingTasks)) {
+        setErrorMessage("❌ Eingaben für Eligible oder Runs Next sind nicht korrekt");
+        setCorrectStepsInRow(0);
+        setAttempts((prev) => prev + 1);
+        return;
       }
-      if (!isCorrectTask) {
-        correctTask = false;
-        break;
-      }
-    }
-    
-
-    
-
-    if (!allCorrectEligible) {
-      setErrorMessage("❌ Mindestens ein Task ist falsch als 'Eligible' markiert.");
-      setAttempts((a) => a + 1);
-      setCorrectStepsInRow(0);
-      return;
-    }
-    if (!correctTask) {
-      setErrorMessage("❌ Zeitschritt falsch ausgefüllt.");
-      setAttempts((a) => a + 1);
-       setCorrectStepsInRow(0);
-      return;
     }
 
     setErrorMessage("");
     const updatedOrder = [...userOrder, selectedTaskId];
     setUserOrder(updatedOrder);
-    setTasks(updatedTasks)
-
+    setTasks(updatedTasks);
     setStepHistory([...stepHistory, { time: elapsedTime, taskId: selectedTaskId }]);
-  const newCorrectSteps = correctStepsInRow + 1;
-  setCorrectStepsInRow(newCorrectSteps);
-  setTotalSteps(newCorrectSteps)
 
-    if (newCorrectSteps >= 3) {
-      const timePerStep = elapsedTime / totalSteps;
+    const newCorrectSteps = correctStepsInRow + 1;
+    setCorrectStepsInRow(newCorrectSteps);
+
+    if (newCorrectSteps >= 2) {
       const finalScore = calculateScore(elapsedTime, attempts);
       setScore(finalScore);
       setTimeNeeded(formatTime(elapsedTime));
-      setShowSuccessModal(true);
+     const durchschnittZeit = (elapsedTime / updatedOrder.length).toFixed(2);
+
+  setSuccessMessage(
+    `🎉 Gut gemacht!\n\n✅ 5 korrekte Zeitschritte in Folge!\n` +
+    `🕒 Gesamtzeit: ${formatTime(elapsedTime)}\n` +
+    `⏱️ Ø Zeit pro Zeitschritt: ${durchschnittZeit} Sekunden\n` +
+    `🔁 Anzahl Schritte: ${attempts}`
+  );
       setTimerActive(false);
-        setSuccessMessage(`
-        Gut gemacht! 
-        - Benötigte Zeitschritte: ${totalSteps}
-        - Durchschnittliche Zeit pro Schritt: ${formatTime(Math.round(timePerStep))}
-        }
-      `);
-
-      const payload = { tasks, userOrder: updatedOrder, elapsedTime };
-      const newToken = btoa(JSON.stringify(payload));
-      navigate(`/scheduler/${newToken}`, { replace: true });
+      setShowSuccessModal(true);
     }
-
-    
-
   };
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (timerActive) {
-      interval = setInterval(() => {
-        setElapsedTime((t) => t + 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [timerActive]);
+    if (!token) return resetTrainer();
 
-  useEffect(() => {
-  if (token) {
     try {
-      const json = atob(token);
-      const parsed = JSON.parse(json);
+      const parsed = JSON.parse(atob(token));
+      const valid = Array.isArray(parsed.tasks) && parsed.tasks.every((t: any) => t.id && t.lag != null);
+      if (!valid) throw new Error();
 
-      const isValidTaskArray = Array.isArray(parsed.tasks) &&
-        parsed.tasks.every(
-          (t: any) =>
-            typeof t.id === "string" &&
-            typeof t.lag === "number" &&
-            typeof t.virtualDeadline === "number" &&
-            typeof t.timeslice === "number" &&
-            typeof t.exceeded === 'number'
-            
-        );
-
-      if (isValidTaskArray) {
-        setTasks(parsed.tasks);
-        setUserOrder(parsed.userOrder || []);
-        setElapsedTime(parsed.elapsedTime || 0);
-        setTimerActive(parsed.userOrder?.length !== parsed.tasks.length);
-        return;
-      } else {
-        throw new Error("Ungültige Tasks im Token");
-      }
+      setTasks(parsed.tasks);
+      setUserOrder(parsed.userOrder || []);
+      setElapsedTime(parsed.elapsedTime || 0);
+      setTimerActive((parsed.userOrder?.length || 0) < parsed.tasks.length);
     } catch {
       setShowWarningModal(true);
     }
-  }
+  }, [token]);
 
-  resetTrainer(); // Nur wenn kein gültiger Token oder Parsing-Fehler
-}, [token]);
+  const task = tasks.find(t => t.id === userOrder[userOrder.length - 1]) || tasks[0];
 
 
 
@@ -484,12 +270,12 @@ const correctNextTaskId = (() => {
       const isCompleted = userOrder.includes(task.id);
       const isCorrect = task.id === correctNextTaskId;
       const isFirstStep = userOrder.length === 0;
-      const isAutoEligible = isFirstStep && !isCompleted && isCorrect;
+      const isAutoEligible = isFirstStep && isCorrect;
       const isEligible = isAutoEligible || false;
 
       const rowClass =isEligible
         ? "bg-green-50"
-        : "";
+        : "bg-gray-50";
 
       return (
         <TableRow key={task.id} className={rowClass}>
@@ -610,7 +396,7 @@ const correctNextTaskId = (() => {
     <SuccessModal
   isOpen={showSuccessModal}
   onClose={() => setShowSuccessModal(false)}
-  onReset={resetTrainer}  // Ich nehme an, du meinst resetTrainer, nicht resetTask
+  onReset={resetTrainer} 
   onNewTask={generateNewTask}
   successMessage={successMessage}
   timeNeeded={timeNeeded}
@@ -620,7 +406,7 @@ const correctNextTaskId = (() => {
     await handleSaveScore(scoreData);
   }}
   showTokenShare={true}
-  leaderboardData={[]} // Falls du leaderboardData nicht hast, hier ein leerer Array als Platzhalter
+  leaderboardData={[]} 
 />
 
         <Modal isOpen={showWarningModal} onClose={() => {
