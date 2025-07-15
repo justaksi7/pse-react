@@ -970,144 +970,167 @@ The Paging Trainer is an interactive learning component to illustrate page repla
 
 # Documentation: `SchedulerTrainer.tsx`
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-- Einleitung
-- Komponentenstruktur
-- Hauptfunktionalitäten
-- State-Management
-- Algorithmus-Implementierung
-- Benutzerinteraktion
-- Validierung und Feedback
-- Erfolgsanzeige und Leaderboard
-- Zeitmanagement
-- Erweiterungsideen
-- Fazit
+* Introduction
+* Component Structure
+* Main Features
+* State Management
+* Algorithm Implementation
+* User Interaction
+* Validation and Feedback
+* Success Display and Leaderboard
+* Time Management
+* Extension Ideas
+* Conclusion
 
-## Einleitung
+---
 
-Der Scheduler Trainer simuliert den Earliest Eligible Virtual Deadline First (EEVDF) Scheduling-Algorithmus, der in Betriebssystemen zur CPU-Zeitplanung verwendet wird.  
-Die Komponente ermöglicht es Benutzern, interaktiv Scheduling-Entscheidungen zu treffen und diese auf Korrektheit überprüfen zu lassen.
+## Introduction
 
-## Komponentenstruktur
+The Scheduler Trainer simulates the Earliest Eligible Virtual Deadline First (EEVDF) scheduling algorithm, which is used in operating systems for CPU scheduling.
+This component allows users to make scheduling decisions interactively and check them for correctness.
 
-- MainLayout: Wrapper-Komponente mit Header und Timer  
-- SuccessModal: Erfolgsmeldung nach Abschluss  
-- Leaderboard: Bestenliste der Highscores  
-- GanttChart: Visuelle Darstellung des Scheduling-Verlaufs  
-- Card-Komponenten: UI-Elemente aus ShadCN  
-- Modal: Dialog für Warnungen und Informationen  
+---
 
-## Hauptfunktionalitäten
+## Component Structure
 
-### Task-Generierung
+* **MainLayout**: Wrapper component with header and timer
+* **SuccessModal**: Success message upon completion
+* **Leaderboard**: Highscore leaderboard
+* **GanttChart**: Visual representation of the scheduling process
+* **Card Components**: UI elements from ShadCN
+* **Modal**: Dialog for warnings and information
 
-- Automatische Generierung von Tasks mit zufälligen Eigenschaften  
-- Persistierung des aktuellen Zustands in URL-Parametern  
+---
 
-### Scheduling-Simulation
+## Main Features
 
-- Interaktive Auswahl des nächsten auszuführenden Tasks  
-- Verwaltung von Task-Eigenschaften:
-  - Lag  
-  - Virtual Deadline  
-  - Eligible-Status  
-  - Runs Next-Status  
+### Task Generation
 
-### Fortschrittsverfolgung
+* Automatic generation of tasks with random properties
+* Persistence of the current state in URL parameters
 
-- Protokollierung der ausgeführten Schritte  
-- Visualisierung im Gantt-Diagramm  
+### Scheduling Simulation
 
-## State-Management
+* Interactive selection of the next task to be executed
+* Management of task properties:
+  * Lag
+  * Virtual Deadline
+  * Eligible status
+  * Runs Next status
 
-### Wichtige States
+### Progress Tracking
 
-- tasks: Array der aktuellen Tasks  
-- userOrder: Reihenfolge der vom Benutzer ausgewählten Tasks  
-- elapsedTime: Vergangene Zeit in Sekunden  
-- manualInputs: Benutzereingaben zu Task-Eigenschaften  
-- stepHistory: Verlauf der ausgeführten Schritte  
-- errorMessage: Aktuelle Fehlermeldung  
+* Logging of executed steps
+* Visualization in the Gantt chart
 
-### Initialisierung
+---
 
-- Bei Start oder Token-Änderung wird der State aus der URL initialisiert  
-- Bei ungültigem Token wird eine neue Aufgabe generiert  
+## State Management
 
-## Algorithmus-Implementierung
+### Key States
 
-### EEVDF-Logik
+* **tasks**: Array of current tasks
+* **userOrder**: Order of tasks selected by the user
+* **elapsedTime**: Time passed in seconds
+* **manualInputs**: User inputs for task properties
+* **stepHistory**: History of executed steps
+* **errorMessage**: Current error message
 
-- Eligible Check: isTaskEligible() prüft, ob ein Task ausführbar ist  
-- Task Selection: isTaskExecutable() bestimmt den korrekten nächsten Task  
-- Value Validation: verifyTaskValues() prüft Lag und Virtual Deadline  
-- Score Calculation: calculateScore() berechnet die Punktzahl basierend auf Zeit und Versuchen  
+### Initialization
 
-## Benutzerinteraktion
+* When starting or changing the token, the state is initialized from the URL
+* A new task is generated for invalid tokens
 
-### Eingabefelder
+---
 
-- Numerische Eingaben für Lag und Virtual Deadline  
-- Checkboxen für Eligible- und Runs Next-Status  
+## Algorithm Implementation
 
-### Aktionen
+### EEVDF Logic
 
-- Zeitschritt prüfen: Validiert die aktuelle Auswahl  
-- Eingaben zurücksetzen: Setzt alle Benutzereingaben zurück  
-- Neue Aufgabe: Generiert eine neue Aufgabenstellung  
+* **Eligible Check**: `isTaskEligible()` checks whether a task is executable
+* **Task Selection**: `isTaskExecutable()` determines the correct next task
+* **Value Validation**: `verifyTaskValues()` checks lag and virtual deadline
+* **Score Calculation**: `calculateScore()` calculates the score based on time and attempts
 
-## Validierung und Feedback
+---
 
-### Fehlererkennung
+## User Interaction
 
-- Falsche Task-Auswahl  
-- Inkonsistente Werte für Lag oder Virtual Deadline  
-- Falsche Eligible-Markierungen  
+### Input Fields
 
-### Feedback-Mechanismen
+* Numeric inputs for lag and virtual deadline
+* Checkboxes for eligible and runs next status
 
-- Visuelle Hervorhebung von Fehlern  
-- Textuelle Fehlermeldungen mit Emoji-Icons  
-- Fortschrittsanzeige (korrekte Schritte in Folge)  
+### Actions
 
-## Erfolgsanzeige und Leaderboard
+* **Check time step**: Validates the current selection
+* **Reset inputs**: Resets all user inputs
+* **New task**: Generates a new task
+
+---
+
+## Validation and Feedback
+
+### Error Detection
+
+* Incorrect task selection
+* Inconsistent values for lag or virtual deadline
+* Incorrect eligible status markings
+
+### Feedback Mechanisms
+
+* Visual highlighting of errors
+* Textual error messages with emoji icons
+* Progress display (correct steps in a row)
+
+---
+
+## Success Display and Leaderboard
 
 ### SuccessModal
 
-Wird nach 5 korrekten Schritten in Folge angezeigt und zeigt:
+Shown after 5 correct steps in a row, displaying:
 
-- Benötigte Zeit  
-- Erreichte Punktzahl  
-- Teilbaren Token  
-- Ermöglicht das Speichern des Scores  
+* Time taken
+* Score achieved
+* Shareable token
+* Allows saving the score
 
 ### Leaderboard
 
-- Anzeige der Bestenliste  
-- Automatische Aktualisierung bei neuen Einträgen  
+* Display of the highscore leaderboard
+* Automatic updates for new entries
 
-## Zeitmanagement
+---
 
-### Timer-Funktionalität
+## Time Management
 
-- Läuft während der Aufgabenbearbeitung  
-- Wird beim Erfolg angehalten  
-- Formatierte Anzeige (MM:SS)  
+### Timer Functionality
 
-## Erweiterungsideen
+* Runs during task processing
+* Stops upon success
+* Display in formatted (MM\:SS)
 
-- Erweiterte Visualisierungen des Scheduling-Verlaufs  
-- Detailliertere Erklärungen des Algorithmus  
-- Mehrere Schwierigkeitsgrade  
-- Schritt-für-Schritt-Anleitung für Anfänger  
-- Exportfunktion für Lösungen  
-- Dark Mode und verbesserte Barrierefreiheit  
+---
 
-## Fazit
+## Extension Ideas
 
-Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis des EEVDF-Scheduling-Algorithmus.  
-Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
+* Advanced visualizations of the scheduling process
+* More detailed explanations of the algorithm
+* Multiple difficulty levels
+* Step-by-step tutorial for beginners
+* Export function for solutions
+* Dark Mode and improved accessibility
+
+---
+
+## Conclusion
+
+The Scheduler Trainer offers an interactive learning environment for understanding the EEVDF scheduling algorithm.
+By combining theoretical background, practical application, and gamification elements, the component is particularly suitable for use in education and for self-study.
+
 
 # Documentation: `DeadlockTrainer.tsx`
 
