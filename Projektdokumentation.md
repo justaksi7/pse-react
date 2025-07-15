@@ -1107,4 +1107,215 @@ Wird nach 5 korrekten Schritten in Folge angezeigt und zeigt:
 Der Scheduler Trainer bietet eine interaktive Lernumgebung für das Verständnis des EEVDF-Scheduling-Algorithmus.  
 Durch die Kombination aus theoretischem Hintergrund, praktischer Anwendung und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Lehre und zum Selbststudium.
 
+# Documentation: `DeadlockTrainer.tsx`
+
+## Inhaltsverzeichnis
+
+- Einleitung
+- Komponentenstruktur
+- Hauptfunktionalitäten
+- State-Management
+- Algorithmus-Implementierung
+- Benutzerinteraktion
+- Graph-Visualisierung
+- Validierung und Feedback
+- Erfolgsanzeige und Leaderboard
+- Zeitmanagement
+- Animationen und Visualeffekte
+- Erweiterungsideen
+- Fazit
+
+## Einleitung
+
+Der Deadlock Trainer simuliert die Deadlock-Erkennung in Betriebssystemen durch die interaktive Suche nach Zyklen in Resource Allocation Graphs (RAG).
+Die Komponente ermöglicht es Benutzern, durch Klicken auf Knoten Pfade zu erkunden und Deadlock-Zyklen zu identifizieren.
+
+## Komponentenstruktur
+
+- MainLayout: Wrapper-Komponente mit Header und Timer
+- SuccessModal: Erfolgsmeldung nach vollständiger Zyklenerkennung
+- Leaderboard: Bestenliste der Highscores
+- Card-Komponenten: UI-Elemente aus ShadCN
+- Modal: Dialog für Warnungen und ungültige Tokens
+- SVG-Graph: Dynamische Visualisierung des Resource Allocation Graphs
+
+## Hauptfunktionalitäten
+
+### Graph-Generierung
+
+- Automatische Generierung von Resource Allocation Graphs mit Prozessen und Ressourcen
+- Persistierung des aktuellen Zustands in URL-Parametern
+- Zufällige Positionierung von Knoten für optimale Darstellung
+
+### Cycle Detection
+
+- Interaktive Pfaderkundung durch Knotenklicks
+- Automatische Erkennung von Deadlock-Zyklen
+- Unterscheidung zwischen bereits gefundenen und neuen Zyklen
+- Normalisierung von Zyklen zur Duplikatsvermeidung
+
+### Graph-Navigation
+
+- Pfadverfolgung mit visueller Hervorhebung
+- Backtracking zu vorherigen Knoten
+- Validierung von Kantenverbindungen
+- Reset-Funktionalität für neue Pfade
+
+## State-Management
+
+### Wichtige States
+
+- task: Aktueller Resource Allocation Graph mit Knoten und Kanten
+- state: DeadlockState mit visitedNodes, highlightedPath, currentNode, foundCycles
+- totalClicks: Anzahl der Knotenklicks für Scoring
+- showCycleAnimation: Array für Zyklus-Animation
+- feedback: Aktuelle Benutzer-Rückmeldung
+
+### Graph-Zustand
+
+- visitedNodes: Array der besuchten Knoten im aktuellen Pfad
+- highlightedPath: Visuell hervorgehobener Pfad
+- highlightedEdges: Hervorgehobene Kanten im aktuellen Pfad
+- foundCycles: Array aller bereits entdeckten Zyklen
+- isCompleted: Boolean für Aufgabenvollendung
+
+## Algorithmus-Implementierung
+
+### Cycle Detection Logic
+
+- checkForCycle(): Erkennt Zyklen im aktuellen Pfad
+- normalizeCycle(): Normalisiert Zyklen für Vergleichszwecke
+- areAllCyclesFound(): Prüft Vollständigkeit der Zyklenerkennung
+- calculateDeadlockScore(): Berechnet Score basierend auf Zeit, Klicks und gefundenen Zyklen
+
+### Graph-Validierung
+
+- isValidNextNode(): Validiert mögliche nächste Schritte
+- getPossibleNextNodes(): Bestimmt erreichbare Nachbarknoten
+- backtrackToNode(): Implementiert Rückschritt-Funktionalität
+
+## Benutzerinteraktion
+
+### Knotenauswahl
+
+- Klick auf Knoten startet oder erweitert den aktuellen Pfad
+- Klick auf bereits besuchte Knoten prüft auf Zyklus oder Backtracking
+- Klick auf aktuellen Knoten hebt Auswahl auf oder zeigt Warnung
+
+### Navigation
+
+- Vorwärts: Folgen von Kanten zu neuen Knoten
+- Rückwärts: Backtracking zum vorherigen Knoten im Pfad
+- Reset: Zurücksetzen des aktuellen Pfads ohne neue Aufgabe
+
+### Feedback-System
+
+- Sofortige Rückmeldung bei invaliden Zügen
+- Erfolgsbenachrichtigung bei Zyklenerkennung
+- Fortschrittsanzeige (gefundene Zyklen / Gesamtzyklen)
+
+## Graph-Visualisierung
+
+### SVG-Rendering
+
+- Dynamische Berechnung der Viewbox basierend auf Knotenpositionen
+- Responsive Darstellung für verschiedene Bildschirmgrößen
+- Separate Rendering-Phasen: Kanten → Knoten → Pfeilspitzen
+
+### Kantenbehandlung
+
+- Gerade Linien für einfache Verbindungen
+- Gekrümmte Bézier-Kurven für überlappende oder blockierte Kanten
+- Intelligente Kurvenberechnung zur Vermeidung von Zwischenknoten
+- Bidirektionale Kanten mit unterschiedlichen Kurvenrichtungen
+
+### Knotentypen
+
+- Kreise für Prozesse (process nodes)
+- Rechtecke für Ressourcen (resource nodes)
+- Visuelle Unterscheidung durch CSS-Klassen
+- Zustandsabhängige Hervorhebung (visited, current, cycle)
+
+### Animationen
+
+- Zyklus-Animation bei erfolgreicher Erkennung
+- Smooth Transitions für Zustandsänderungen
+- CSS-basierte Hervorhebungseffekte
+
+## Validierung und Feedback
+
+### Fehlererkennung
+
+- Ungültige Kantenverbindungen
+- Bereits gefundene Zyklen
+- Unvollständige oder triviale Zyklen (≤2 Knoten)
+
+### Feedback-Mechanismen
+
+- Textuelle Nachrichten mit Zeitverzögerung
+- Visuelle Hervorhebung von Pfaden und Zyklen
+- Color-Coding: Grün für Erfolg, Rot für Fehler
+- Icon-basierte Benutzerführung
+
+## Erfolgsanzeige und Leaderboard
+
+### SuccessModal
+
+Wird nach Erkennung aller Zyklen angezeigt:
+
+- Anzahl der gefundenen Zyklen
+- Benötigte Zeit und Klicks
+- Berechneter Score
+- Token-Sharing-Funktionalität
+
+### Scoring-System
+
+- Grundpunkte für vollständige Zyklenerkennung
+- Zeitbonus für schnelle Lösung
+- Effizienzbonus für wenige Klicks
+- Malus für übermäßige Klicks
+
+### Leaderboard
+
+- Anzeige der Bestenliste für "deadlock"-Tabelle
+- Automatische Aktualisierung bei neuen Einträgen
+- Sortierung nach Score (absteigend)
+
+## Zeitmanagement
+
+### Timer-Funktionalität
+
+- Kontinuierliche Zeitmessung während der Aufgabe
+- Anzeige im Header (MM:SS-Format)
+- Stop bei erfolgreicher Vollendung
+- Reset bei neuen Aufgaben
+
+## Animationen und Visualeffekte
+
+### Zyklus-Animation
+
+- 2-Sekunden-Animation bei Zyklenerkennung
+- Hervorhebung aller Knoten und Kanten im gefundenen Zyklus
+- CSS-Klassen für smooth Übergänge
+
+### Interaktive Hervorhebung
+
+- Hover-Effekte für Knoten
+- Path-Highlighting während Navigation
+- Edge-Highlighting für aktuelle Verbindungen
+
+## Erweiterungsideen
+
+- Verschiedene Graph-Topologien und Schwierigkeitsgrade
+- Schritt-für-Schritt-Tutorial für Anfänger
+- Erweiterte Visualisierungen (3D-Graphs, Force-Layout)
+- Export von gefundenen Zyklen als Lösungsdokumentation
+- Multiplayer-Modus für kollaborative Deadlock-Erkennung
+- Integration von theoretischen Erklärungen zu Deadlock-Arten
+
+## Fazit
+
+Der Deadlock Trainer bietet eine hochinteraktive Lernumgebung für das Verständnis von Deadlock-Erkennung in Betriebssystemen.
+Durch die Kombination aus visueller Graph-Darstellung, intuitiver Benutzerinteraktion und Gamification-Elementen eignet sich die Komponente besonders für den Einsatz in der Informatik-Lehre und für das eigenständige Erlernen von Betriebssystem-Konzepten.
+
 
