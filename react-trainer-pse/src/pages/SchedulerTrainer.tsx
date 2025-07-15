@@ -267,7 +267,6 @@ const correctNextTaskId = (() => {
   </TableHeader>
   <TableBody>
     {tasks.map((task) => {
-      const isCompleted = userOrder.includes(task.id);
       const isCorrect = task.id === correctNextTaskId;
       const isFirstStep = userOrder.length === 0;
       const isAutoEligible = isFirstStep && isCorrect;
