@@ -89,6 +89,24 @@ database-api/
    ```
 5. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
 
+### Alternative: Using Docker for Complete Setup
+
+The project includes a Docker setup that runs both backend and frontend together:
+
+1. **Build the React application:**
+   ```sh
+   cd react-trainer-pse
+   npm run build
+   ```
+2. **Start both backend and frontend with Docker Compose:**
+   ```sh
+   cd react-trainer-pse
+   docker compose up
+   ```
+3. **Open [http://localhost](http://localhost) in your browser.**
+
+> **Note:** You must run `npm run build` before starting the Docker containers, as the frontend container serves the pre-built static files.
+
 > **Note:**  
 > The backend container connects to the central PostgreSQL database. You must be on the Hochschule network or VPN for this to work.
 
