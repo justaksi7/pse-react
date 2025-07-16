@@ -275,7 +275,7 @@ const  canAnyProcessProceedNow = (
           {renderMatrix(task.max, ['P1', 'P2', 'P3', 'P4', 'P5'], ['R1', 'R2', 'R3', 'R4'])}
         </div>
 
-        <div className="matrix-wrapper">
+        <div className="matrix-wrapper" style={{ marginTop: "30px" }}>
           <h3>Available Resources</h3>
           <Card className="mb-6 bg-rgb(238, 241, 244" style={{ boxShadow: "none", border: "none" }}>
             <CardContent className="p-0">
