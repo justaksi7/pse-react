@@ -67,7 +67,7 @@ export function GanttChart({
                     title={`Task ${task.id} bei Schritt ${step}`}
                     className="absolute top-[2px] rounded-sm box-border"
                     style={{
-                      left: step / 100 * stepWidth,
+                      left: step / 50 * stepWidth,
                       width: stepWidth - 2,
                       height: rowHeight - 4,
                       backgroundColor: taskColorMap[task.id],

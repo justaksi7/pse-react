@@ -12,19 +12,21 @@ EEVDF ist ein dynamischer Prioritätsalgorithmus, der Fairness und Echtzeitfähi
 - **Virtual Time (vT):**  
   Eine normalisierte Zeitachse, die als Basis für die Zuteilung von CPU-Zeit dient.
 
-- **Eligible Time (eT):**  
-  Der Zeitpunkt, ab dem ein Prozess berechtigt ist, CPU-Zeit zu erhalten.
+- **Eligibility** 
+   bestimmt welche Prozesse zur Auswahl stehen: Ein Prozess ist eligible wenn (a) sein Lag > 0 oder (b) es der erste Scheduling-Durchlauf ist. 
 
 - **Virtual Request:**  
   Die Anfrage eines Prozesses nach CPU-Zeit.
 
 - **Virtual Deadline (vd):**  
   Der Zeitpunkt, bis zu dem ein virtueller Request idealerweise abgearbeitet sein sollte. Der Scheduler nutzt diese Deadline, um den nächsten Prozess auszuwählen.
+  
 
 - **Lag:**  
   Differenz zwischen der virtuellen Zeit und der tatsächlich erhaltenen CPU-Zeit.  
   - Positiver Lag: Prozess hat CPU-Zeit „geschuldet“ bekommen.  
   - Negativer Lag: Prozess hat mehr CPU-Zeit erhalten als sein Anteil.
+
 
 ---
 
@@ -42,26 +44,45 @@ Der Scheduler wählt immer den Prozess mit der **frühesten virtuellen Deadline*
 
 ---
 
-## Beispiel-Szenario
+## 📌 Schritt-für-Schritt Anleitung
 
-| Prozess | Time Slice (TS) |
-|---------|-----------------|
-| P1      | 2               |
-| P2      | 1               |
-| P3      | 1               |
+ 
 
-- Start: Alle Prozesse starten gleichzeitig, Lag = 0. Virtual Deadlines werden anhand der Time Slices berechnet.
-- Nach einiger Zeit: P2 und P3 verbrauchen ihre Zeitscheiben und haben nun positiven Lag. P1 läuft weiter bis zum Ablauf seines Time Slices.
-- Neuer Prozess (P4): TS = 1, startet mit Lag 0 und einer neuen Deadline.
-- Prozessende (P2): P2 beendet die Ausführung. Scheduler entfernt P2 und berechnet die Deadlines der verbleibenden Prozesse neu.
+**Ausführungsregeln**:  
+1. Sammle alle eligible Prozesse  
+2. Wähle den mit der kleinsten virtuellen Deadline  
+3. Bei gleichen Deadlines: Niedrigere PID gewinnt  
+4. Alle Eligible Tasks auswählen und den nächsten Task.
 
----
+**Berechnungsbeispiele**:  
+- **Für ausgeführten Prozess**:  
+  `Neuer_Lag = -exceeded_time`  
+  `Neue_Deadline = timeslice- exceeded`  
 
-## Auswirkungen bei Hinzufügen oder Entfernen von Prozessen
+- **Für wartende Prozesse**:  
+  `Neuer_Lag = alter_Lag + exceeded_time`  
+  `Neue_Deadline = alte_Deadline + exceeded_time`  
 
-Das Hinzufügen oder Entfernen von Prozessen führt zur Neuberechnung der Deadlines aller verbleibenden Prozesse. Dadurch bleibt die CPU-Zuteilung fair und dynamisch.
+**Beispieldaten**:  
+| PID | Lag | Deadline | Runs next| Eligible |  
+|-----|-----|----------|---------|----------|  
+| P1  | 0.5 | 12.3     | nein       | Ja       |  
+| P2  | -0.2| 15.1     | nein       | Nein     |  
+| P3  | 1.1 | 10.7     | ja      | Ja       |  
 
----
+In diesem Fall würde **P3** als nächstes laufen (kleinste Deadline unter Eligible-Prozessen).  
+
+**Wichtige Hinweise**:  
+- Vergessen Sie nicht Prozesse im ersten Durchlauf als eligible zu markieren  
+- Achten Sie auf das Vorzeichen beim Lag-Update  
+- Die Deadline-Berechnung berücksichtigt immer den ursprünglichen Lag  
+
+
+**Typische Fehler**:  
+1. Eligibility falsch gesetzt (besonders im ersten Durchlauf)  
+2. Vorzeichenfehler bei Lag-Berechnungen  
+3. Übersehen des original_lag in der Deadline-Berechnung  
+
 
 ## Weiterführende Literatur & Quellen
 

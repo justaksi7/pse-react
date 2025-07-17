@@ -59,6 +59,7 @@ export default function SchedulerTrainer() {
   const [attempts, setAttempts] = useState<number>(0);
   const [reload, setReload] = useState(false);
   const [correctStepsInRow, setCorrectStepsInRow] = useState(0);
+   const [totalSteps, setTotalSteps] = useState(0);
 
 
   useEffect(() => {
@@ -95,6 +96,7 @@ export default function SchedulerTrainer() {
     setStepHistory([]);
     setCorrectStepsInRow(0);
     setAttempts(0);
+    setTotalSteps(0);
 
     const initialInputs: typeof manualInputs = {};
     payload.tasks.forEach(task => {
@@ -123,6 +125,7 @@ export default function SchedulerTrainer() {
     setSuccessMessage("Herzlichen Glückwunsch! Sie haben 5 korrekte Zeitschritte in Folge abgeschlossen.");
     setAttempts(0);
     setCorrectStepsInRow(0);
+    setTotalSteps(0);
   };
 
   const handleSaveScore = (scoreData: { name: string; points: number }) => {
@@ -144,8 +147,7 @@ export default function SchedulerTrainer() {
   }, [tasks]);
 
   const submitStep = () => {
-    const remainingTasks = tasks.filter(t => !userOrder.includes(t.id));
-    if (remainingTasks.length === 0) return;
+ const previousTasks = tasks.map(task => ({...task}));
 
     const selectedTaskId = Object.keys(manualInputs).find(id => manualInputs[id]?.runsNext);
     if (!selectedTaskId) return setErrorMessage("❌ Bitte markieren Sie einen Task als 'Runs Next'");
@@ -171,15 +173,19 @@ export default function SchedulerTrainer() {
       return;
     }
 
-    for (const task of remainingTasks) {
+    for (const task of previousTasks) {
       const input = manualInputs[task.id];
-      if ((input?.eligible ?? false) !== isTaskEligible(task) ||
-          (input?.runsNext ?? false) !== isTaskExecutable(task, remainingTasks)) {
+      const current = tasks.find(t => t.id === task.id);
+      if(current){
+      if ((input?.eligible ?? false) !== isTaskEligible(current) &&
+          (input?.runsNext ?? false) !== isTaskExecutable(task, previousTasks)) {
         setErrorMessage("❌ Eingaben für Eligible oder Runs Next sind nicht korrekt");
         setCorrectStepsInRow(0);
         setAttempts((prev) => prev + 1);
+        setTotalSteps((prev)=> prev+1);
         return;
       }
+    }
     }
 
     setErrorMessage("");
@@ -191,7 +197,8 @@ export default function SchedulerTrainer() {
     const newCorrectSteps = correctStepsInRow + 1;
     setCorrectStepsInRow(newCorrectSteps);
 
-    if (newCorrectSteps >= 2) {
+
+    if (newCorrectSteps >= 5) {
       const finalScore = calculateScore(elapsedTime, attempts);
       setScore(finalScore);
       setTimeNeeded(formatTime(elapsedTime));
@@ -200,8 +207,7 @@ export default function SchedulerTrainer() {
   setSuccessMessage(
     `🎉 Gut gemacht!\n\n✅ 5 korrekte Zeitschritte in Folge!\n` +
     `🕒 Gesamtzeit: ${formatTime(elapsedTime)}\n` +
-    `⏱️ Ø Zeit pro Zeitschritt: ${durchschnittZeit} Sekunden\n` +
-    `🔁 Anzahl Schritte: ${attempts}`
+    `⏱️ Ø Zeit pro Zeitschritt: ${durchschnittZeit} Sekunden\n` 
   );
       setTimerActive(false);
       setShowSuccessModal(true);
@@ -272,10 +278,8 @@ const correctNextTaskId = (() => {
       const isAutoEligible = isFirstStep && isCorrect;
       const isEligible = isAutoEligible || false;
 
-      const rowClass =isEligible
-        ? "bg-green-50"
-        : "bg-gray-50";
-
+     const rowClass = `even:bg-white odd:bg-gray-50 ${isEligible ? "!bg-green-50" : ""}`;
+ 
       return (
         <TableRow key={task.id} className={rowClass}>
           <TableCell>{task.id}</TableCell>

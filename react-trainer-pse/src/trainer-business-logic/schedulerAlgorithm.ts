@@ -14,8 +14,8 @@ export const generateEEVDFTasks = (taskCount: number = 5): Task[] => {
 
   for (let i = 0; i < taskCount; i++) {
     const lag = Math.floor(Math.random() * 8) + 2; // 2–9
-    const exceeded = Math.floor(Math.random()*5)+1;
-    const timeslice = Math.floor(Math.random() * 25) + 5; // 1–5
+    const exceeded = Math.floor(Math.random()*2)+1;
+    const timeslice = Math.floor(Math.random() * 5)+5 ; // 1–5
     const virtualDeadline = timeslice + lag;
 
     tasks.push({
@@ -33,15 +33,22 @@ export const generateEEVDFTasks = (taskCount: number = 5): Task[] => {
 
 
 export function isTaskExecutable(task: Task, tasks: Task[]): boolean {
-  // Check if task has lag > 0
   if (task.lag <= 0) {
     return false;
+    
   }
+    console.log(task.id);
 
-  const minVirtualDeadline = Math.min(...tasks.map(t => t.virtualDeadline));
+ const minVirtualDeadline = Math.min(
+  ...tasks
+    .filter(t => t.lag > 0) 
+    .map(t => t.virtualDeadline)
+);
   
   if (task.virtualDeadline > minVirtualDeadline) {
+    console.log(task.virtualDeadline);
     return false;
+   
   }
 
   const tasksWithMinVD = tasks.filter(t => t.virtualDeadline === minVirtualDeadline);
@@ -49,14 +56,16 @@ export function isTaskExecutable(task: Task, tasks: Task[]): boolean {
     const smallestIdTask = tasksWithMinVD.reduce((prev, current) => 
       parseInt(prev.id.substring(1)) < parseInt(current.id.substring(1)) ? prev : current
     );
+   
     return task.id === smallestIdTask.id;
   }
-
+  console.log("true");
   return true;
 }
 
 export function isTaskEligible(task: Task): boolean {
-  if (task.lag >=0){
+  if (task.lag >0){
+    console.log()
     return true;
   }
   else{
@@ -88,7 +97,7 @@ export function verifyTaskValues(
 export function verifyNonExecutedTasks(
   currentTasks: Task[],
   executedTaskId: string,
-  previousTasks: Task[] // Changed parameter name to plural for clarity
+  previousTasks: Task[] 
 ): boolean {
   const executedTask = currentTasks.find(t => t.id === executedTaskId);
   if (!executedTask) return false;
@@ -96,15 +105,13 @@ export function verifyNonExecutedTasks(
   for (const currentTask of currentTasks) {
     if (currentTask.id === executedTaskId) continue;
 
-    // Find the previous version of this task
     const previousTask = previousTasks.find(t => t.id === currentTask.id);
-    if (!previousTask) continue; // or return false if you consider this an error
+    if (!previousTask) continue; 
 
-    // Lag should be reduced by the executed task's exceeded value
     const expectedLag = previousTask.lag + executedTask.exceeded;
     const expectedVd = previousTask.virtualDeadline + executedTask.exceeded;
     
-    // Allow for floating point precision issues with toFixed(2)
+    
     if (currentTask.lag < expectedLag) {
       console.log(`Task ${currentTask.id} has incorrect lag. Expected: ${expectedLag}, Actual: ${currentTask.lag}`);
       return false;
